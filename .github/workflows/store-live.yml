@@ -1,0 +1,12 @@
+name: Store live check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for c in us tr gb de; do
+            n=$(curl -s "https://itunes.apple.com/lookup?id=6839473413&country=$c" | python3 -c "import json,sys;d=json.load(sys.stdin);r=d.get('results',[]);print(r[0]['trackName']+' | '+r[0].get('formattedPrice','') if r else 'NOT_LISTED')")
+            p=$(curl -s -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0' "https://apps.apple.com/$c/app/id6839473413")
+            echo "LIVE $c lookup=[$n] page=$p"
+          done
