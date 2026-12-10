@@ -8,8 +8,9 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .pt-desk-on .pt-stage{left:420px}
-  .pt-dk{position:fixed;left:0;top:0;bottom:0;width:420px;display:flex;flex-direction:column;background:#f6f5f2;border-right:1px solid #dedbd5;font:14px/1.4 Helvetica,Arial,sans-serif;color:#1d1d1d}
+  .pt-desk-on .pt-stage{left:var(--dk)}
+  body{--dk:clamp(330px,34vw,420px)}
+  .pt-dk{position:fixed;left:0;top:0;bottom:0;width:var(--dk);display:flex;flex-direction:column;background:#f6f5f2;border-right:1px solid #dedbd5;font:14px/1.4 Helvetica,Arial,sans-serif;color:#1d1d1d}
   @media(prefers-color-scheme:dark){.pt-dk{background:#141414;border-color:#2a2a2a;color:#e8e8e8}}
   .pt-dk-head{padding:22px 22px 10px}
   .pt-dk-head h2{margin:0 0 2px;font-size:20px;letter-spacing:-.3px}
@@ -41,7 +42,7 @@
 
   const box = document.createElement('aside'); box.className = 'pt-dk'; box.setAttribute('aria-label', 'Pintertag');
   let filter = 'all', sig = '', thumbs = {};
-  const wide = () => innerWidth >= 1100;
+  const wide = () => innerWidth >= 860 && innerHeight >= 560;
   function place(){ const on = wide(); document.body.classList.toggle('pt-desk-on', on); if (on && !box.isConnected) document.body.appendChild(box); if (!on && box.isConnected) box.remove(); dispatchEvent(new Event('resize-desk')); }
 
   /* thumbnails: the open account's photos are in memory; the others come from the device database by reference */
