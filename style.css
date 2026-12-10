@@ -714,3 +714,14 @@ dialog.pt-compact-dlg h2{font-size:24px}
 .photo-editor.pt-compact .pt-wf-chips.pt-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px;-webkit-overflow-scrolling:touch}
 .photo-editor.pt-compact .pt-wf-chips.pt-row::-webkit-scrollbar{display:none}
 .photo-editor.pt-compact .pt-wf-chips.pt-row .pt-wf-chip{flex:0 0 auto}
+/* computer: two columns across the whole window, no phone frame */
+body.pt-wide{overflow:hidden}
+body.pt-wide #main{max-width:none;margin:0;padding:0}
+.pt-wide-app{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);height:100dvh}
+.pt-wide-app>.simple-app{max-width:none;margin:0;min-height:0;height:100dvh;overflow-y:auto;padding:30px clamp(24px,3vw,48px) 130px}
+.pt-wide-app>.pt-w-cal{border-left:1px solid var(--line);padding-bottom:60px}
+.pt-wide .pt-w-cal .simple-title{margin-top:8px}
+.pt-wide .simple-feed{gap:5px}
+/* the grid uses the whole left column; the bottom bar is not needed (grid and calendar are both on screen, Add photos sits above the grid) */
+body.pt-wide .pt-w-grid .simple-feed,body.pt-wide .pt-w-grid .pt-ig,body.pt-wide .pt-w-grid .pt-plan-bar,body.pt-wide .pt-w-grid .simple-tools,body.pt-wide .pt-w-grid .pt-plan-fit,body.pt-wide .pt-w-grid .pt-plan-note{width:100%;max-width:none;margin-left:0;margin-right:0}
+body.pt-wide #appnav{display:none!important}

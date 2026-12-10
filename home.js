@@ -9,7 +9,7 @@
     return out;
   };
   function arrange(){
-    const app = document.querySelector('#main > .simple-app'); if (!app) return;
+    const app = document.querySelector('#main > .simple-app, #main .pt-w-grid'); if (!app) return;
     const q = s => app.querySelector(':scope > ' + s);
     const head = q('.simple-profile'), tools = q('.simple-tools'), note = q('.m-note'), ig = q('.pt-ig, .pt-ig-showbtn'),
       bar = q('.pt-plan-bar'), pnote = q('.pt-plan-note'), fit = q('.pt-plan-fit'), feed = q('.simple-feed'), hint = q('.simple-hint');
@@ -65,7 +65,7 @@
   /* phone: the name, profile row and all 9 frames fit on the first screen, like an Instagram profile.
      if the screen is short (Claude's own bars, small phones), the grid gets a little narrower instead of running under the menu. */
   function fitGrid(){
-    const app = document.querySelector('#main > .simple-app'), feed = app && app.querySelector(':scope > .simple-feed'); if (!feed) return;
+    const app = document.querySelector('#main > .simple-app, #main .pt-w-grid'), feed = app && app.querySelector(':scope > .simple-feed'); if (!feed) return;
     feed.style.width = ''; feed.style.marginLeft = feed.style.marginRight = ''; feed.classList.remove('is-tight');
     return; /* full-width grid on phones: a narrowed grid looked broken on real devices; the page scrolls instead */
     if (matchMedia('(hover:hover) and (pointer:fine) and (min-width:700px)').matches) return;
