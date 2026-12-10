@@ -695,3 +695,17 @@ body.dark .pt-acc-av{background:#262626;border-color:rgba(255,255,255,.14)}
 /* Plan view: the date sits above the "Plan: …" label instead of under it */
 .simple-tile:has(.pt-slot-tag) .simple-date{bottom:30px;left:6px}
 .simple-tile .pt-st{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+/* photo sheet fits one screen */
+.photo-editor.pt-compact .edit-overview{align-items:stretch;gap:12px;margin:10px 0 6px}
+.photo-editor.pt-compact .simple-sheet-photo{width:96px;height:128px;margin:0;flex-shrink:0}
+.photo-editor.pt-compact .pt-tools{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
+.photo-editor.pt-compact .edit-primary,.photo-editor.pt-compact .edit-links{display:contents;margin:0}
+.photo-editor.pt-compact .edit-tool,.photo-editor.pt-compact .edit-link{min-height:0;height:auto;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:6px 4px;border:0;border-radius:14px;background:var(--soft);font-size:11.5px;font-weight:550;line-height:1.15;text-align:center}
+.photo-editor.pt-compact .edit-tool svg{width:18px;height:18px}
+.photo-editor.pt-compact .edit-link span{order:-1;font-size:15px;line-height:18px}
+.photo-editor.pt-compact .edit-link span svg{width:15px;height:15px}
+.photo-editor.pt-compact .pt-wf{gap:6px;margin:8px 0 12px}
+.photo-editor.pt-compact .pt-wf-label{margin-top:2px}
+.photo-editor.pt-compact .pt-wf-chip{min-height:32px;padding:5px 11px;font-size:12.5px}
+.photo-editor.pt-compact .simple-details summary{padding:10px 3px 0}
+dialog.pt-compact-dlg h2{font-size:24px}

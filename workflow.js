@@ -72,13 +72,18 @@
     _sheet.apply(this, arguments);
     const p = simplePhoto(id), box = document.querySelector('#modal-body .edit-links') || document.querySelector('#modal-body .sheet-actions'); if (!p || !box) return;
     box.insertAdjacentHTML('afterend', block(p));
+    /* one screen, no scrolling: photo on the left, the four tools beside it; the marketing line goes */
+    const ed = document.querySelector('#modal-body .photo-editor'), ov = ed && ed.querySelector('.edit-overview');
+    if (ov){ ed.classList.add('pt-compact'); const text = ov.querySelector(':scope > div:not(.simple-sheet-photo)'), tools = document.createElement('div');
+      tools.className = 'pt-tools'; [ed.querySelector('.edit-primary'), ed.querySelector('.edit-links')].forEach(x => x && tools.appendChild(x));
+      if (text) text.replaceWith(tools); else ov.appendChild(tools);
+      const dlg = ed.closest('dialog'); if (dlg) dlg.classList.add('pt-compact-dlg'); }
   };
   function block(p){
     const cur = statusOf(p), pl = pillarOf(p);
     return `<div class="pt-wf" data-id="${esc(p.id)}">
       <div class="pt-wf-label">${T('Durum', 'Status')}</div>
       <div class="pt-wf-chips" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="${cv(s[3])}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
-      ${cur[0] !== 'posted' ? action('pt-wf-posted', '✓ ' + T('Yayında olarak işaretle', 'Mark as posted'), 'pill wide pt-wf-post') : `<p class="small muted pt-wf-done">✓ ${T('Instagram’da yayında.', 'Live on Instagram.')}</p>`}
       <div class="pt-wf-label">${T('Pillar', 'Pillar')} <button type="button" class="text-button pt-wf-editp" data-action="pt-pl-edit">${T('düzenle', 'edit')}</button></div>
       <div class="pt-wf-chips" role="group" aria-label="Pillar">${pillars().map(x => `<button type="button" class="pt-wf-chip" data-action="pt-wf-pillar" data-v="${esc(x.id)}" style="${cv(x.c)}" aria-pressed="${!!pl && pl.id === x.id}">${esc(x.name)}</button>`).join('')}</div>
     </div>`;
