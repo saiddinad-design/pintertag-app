@@ -840,3 +840,18 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pd-grid{position:relative}
 .pd-dropping .pd-grid::after{content:attr(data-drop);position:absolute;inset:10px;border:2px dashed var(--ink);border-radius:16px;background:color-mix(in srgb,var(--bg) 82%,transparent);display:grid;place-items:center;font-size:15px;font-weight:600;pointer-events:none;z-index:20}
 .pd-title>.pd-menu{flex:0 0 auto}
+
+/* narrow desk: Booth and Settings stay reachable as small round buttons */
+@media(max-width:940px){.pd-foot{display:grid!important;gap:6px;padding:10px 0 0}.pd-foot button{font-size:0!important;width:44px;height:44px;padding:0;margin:0 auto}.pd-foot button::before{font-size:17px}.pd-foot [data-action=pt-booth-open]::before{content:'◎'}.pd-foot [data-action=s-settings]::before{content:'⚙'}}
+/* settings on a computer: one screen, centred, no scrolling */
+@media (min-width:760px) and (hover:hover) and (pointer:fine){
+  .native-settings{max-width:560px;min-height:0;padding-bottom:16px}
+  .native-settings-header{height:56px}
+  .native-settings-content{padding:12px 20px 16px}
+  .native-setting-row{min-height:48px;padding:8px 0;gap:12px}
+  .native-setting-label{font-size:14px}
+  .native-setting-icon svg{width:19px;height:19px}
+  .native-setting-list.secondary{margin-top:12px}
+  .native-settings-content>*:first-child{margin-bottom:6px}
+  .native-setting-choice{min-height:46px;padding:10px 0;font-size:14.5px}
+}

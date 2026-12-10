@@ -77,9 +77,12 @@
   /* ---------- layout: take the grid the app just drew and set the desk around it ---------- */
   function layout(){
     const on = isWide() && document.body.classList.contains('simple-mode') && !simplePreview && !!S();
-    document.body.classList.toggle('pt-wide', on);
-    if (!on || busy) return;
-    const app = main.querySelector(':scope > .simple-app'); if (!app) return;
+    if (busy) return;
+    if (!on){ document.body.classList.remove('pt-wide'); return; }
+    const app = main.querySelector(':scope > .simple-app');
+    /* the desk only replaces the grid screen; settings and other screens keep their own page and scroll */
+    if (!app){ document.body.classList.toggle('pt-wide', !!main.querySelector(':scope > .pd')); return; }
+    document.body.classList.add('pt-wide');
     if (simpleTab === 'calendar'){ simpleTab = 'grid'; render(); return; }
     const feed = app.querySelector('.simple-feed'); if (!feed){ document.body.classList.remove('pt-wide'); return; } /* empty account: the app's own first screen */
     busy = true;
