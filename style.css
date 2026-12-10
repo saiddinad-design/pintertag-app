@@ -833,3 +833,10 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pd-pop button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;font-size:13px!important;cursor:pointer}
 .pd-pop button:hover{background:var(--soft)}
 .pd-pop button:disabled{opacity:.4;cursor:default}
+
+/* + next to ⋯, same size; photos can also be dropped on the grid */
+.pd-plus{background:var(--ink)!important;color:var(--bg)!important;border:0;border-radius:50%;cursor:pointer}
+.pd-plus:hover{opacity:.85}
+.pd-grid{position:relative}
+.pd-dropping .pd-grid::after{content:attr(data-drop);position:absolute;inset:10px;border:2px dashed var(--ink);border-radius:16px;background:color-mix(in srgb,var(--bg) 82%,transparent);display:grid;place-items:center;font-size:15px;font-weight:600;pointer-events:none;z-index:20}
+.pd-title>.pd-menu{flex:0 0 auto}

@@ -87,11 +87,11 @@
       const a = S().current(), bar = app.querySelector('.pt-plan-bar'), legend = app.querySelector('.pt-map-legend');
       const n = (state.simpleOrder || []).length || (state.photos || []).length;
       const desk = document.createElement('div'); desk.className = 'pd';
-      desk.innerHTML = side() + `<section class="pd-grid"><header class="pd-gridhead">
+      desk.innerHTML = side() + `<section class="pd-grid" data-drop="${T('Bırak, grid’e eklensin', 'Drop to add to the grid')}"><header class="pd-gridhead">
           <div class="pd-title">
             <button class="pd-who" data-action="pt-ig-edit" title="${T('Profili düzenle', 'Edit profile')}"><span class="pd-av">${face(a)}</span>
               <span class="pd-txt"><b>${esc(S().label(a))}</b><small>${a.type === 'brand' ? T('Marka', 'Brand') : T('Kişisel', 'Personal')} · ${T(`${n} kare`, `${n} photos`)}</small></span></button>
-            <button class="pd-btn solid" data-action="upload">＋ ${T('Fotoğraf ekle', 'Add photos')}</button>
+            <button class="pd-icon pd-plus" data-action="upload" aria-label="${T('Fotoğraf ekle', 'Add photos')}" title="${T('Fotoğraf ekle · ya da fotoğrafları grid’e sürükle', 'Add photos · or drag photos onto the grid')}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
             <div class="pd-menu"><button class="pd-icon" data-pd-menu aria-haspopup="true" aria-expanded="false" aria-label="${T('Daha fazla', 'More')}">⋯</button>
               <div class="pd-pop" role="menu" hidden>
                 <button role="menuitem" data-action="s-arrange"${n < 2 ? ' disabled' : ''}>${T('Benim için düzenle', 'Arrange for me')}</button>
@@ -166,6 +166,19 @@
       const isNew = !planId && !state.plans.some(x => x && x.photos && x.photos[0] === id && x.purpose !== 'story');
       if (day && isNew){ let n = 0; const set = () => { const f = document.querySelector('#simple-date-form [name="day"]'); if (f){ f.value = day; f.dispatchEvent(new Event('change', { bubbles: true })); } else if (n++ < 40) setTimeout(set, 25); }; set(); }
       return r; }; }
+  /* photos dragged in from the computer: drop them on the grid to add them */
+  const isFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  let dragDepth = 0;
+  document.addEventListener('dragenter', e => { if (!isFiles(e) || !document.body.classList.contains('pt-wide')) return; dragDepth++; document.body.classList.add('pd-dropping'); });
+  document.addEventListener('dragleave', e => { if (!isFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('pd-dropping'); });
+  document.addEventListener('dragover', e => { if (!isFiles(e) || !document.body.classList.contains('pt-wide')) return; e.preventDefault(); e.dataTransfer.dropEffect = e.target.closest('.pd-grid') ? 'copy' : 'none'; });
+  document.addEventListener('drop', e => { if (!isFiles(e)) return; dragDepth = 0; document.body.classList.remove('pd-dropping');
+    if (!document.body.classList.contains('pt-wide')) return; e.preventDefault(); if (!e.target.closest('.pd-grid')) return;
+    const files = [...e.dataTransfer.files].filter(f => /^image\/(jpeg|png|webp)$/.test(f.type));
+    if (!files.length){ toast(T('Sadece JPG, PNG ya da WEBP fotoğraf ekleyebilirsin.', 'Only JPG, PNG or WEBP photos can be added.')); return; }
+    const up = document.getElementById('upload'); if (!up) return;
+    try { const dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); up.files = dt.files; up.dispatchEvent(new Event('change', { bubbles: true })); } catch(_) {} });
+
   /* the ⋯ menu: opens on click, closes on any other click or Escape */
   document.addEventListener('click', e => { const t = e.target.closest('[data-pd-menu]'), open = document.querySelector('.pd-pop:not([hidden])');
     if (open && (!t || open.parentElement !== t.parentElement)){ open.hidden = true; open.parentElement.querySelector('[data-pd-menu]').setAttribute('aria-expanded', 'false'); }
