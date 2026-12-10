@@ -49,6 +49,10 @@
     const v = view(), seg = (k, l) => `<button type="button" class="${v === k ? 'on' : ''}" data-action="pt-view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`;
     const bar = `<div class="pt-plan-bar pt-view"><div class="pt-plan-seg pt-view-seg" role="group" aria-label="${T('Grid görünümü', 'Grid view')}">${seg('clean', T('Temiz', 'Clean'))}${seg('plan', T('Plan', 'Plan'))}${seg('pillar', 'Pillar')}</div></div>`;
     h = h.replace(/<div class="pt-plan-bar">[\s\S]*?<\/label><\/div>/, bar);
+    /* Plan view: a small status chip on tiles whose status was set by hand (the default "idea"/"planned" stays off the photo) */
+    if (v === 'plan') h = h.replace(/<button class="simple-tile" data-action="s-photo" data-id="([^"]*)">/g, (m, id) => {
+      const p = simplePhoto(unesc(id)), st = p && stOf(p.status); if (!st || st[0] === 'idea') return m;
+      return m + `<span class="pt-st" style="${cv(st[3])}" aria-label="${esc(stName(st))}">${st[0] === 'posted' ? '✓ ' : ''}${esc(stName(st))}</span>`; });
     if (!mapOn()) return h;
     h = h.replace('<div class="simple-feed">', '<div class="simple-feed pt-mapon">');
     h = h.replace(/<button class="simple-tile" data-action="s-photo" data-id="([^"]*)">/g, (m, id) => {
