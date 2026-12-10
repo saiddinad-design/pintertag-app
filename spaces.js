@@ -4,7 +4,7 @@
    each account has a type (brand / personal) that drives the grid plan; the Brand / Personal buttons set the open account's type. */
 (function(){
   const KEYS = ['photos', 'plans', 'result', 'previousResult', 'simpleOrder', 'simpleUndo', 'hiddenGrid', 'gridRemoved',
-    'storyMedia', 'storyIds', 'igp', 'vibeTarget', 'seriesMain', 'campaign', 'scoreLog', 'simpleRemovedPlan', 'removedPlan', 'before', 'reorder'];
+    'storyMedia', 'storyIds', 'igp', 'vibeTarget', 'seriesMain', 'campaign', 'scoreLog', 'simpleRemovedPlan', 'removedPlan', 'before', 'reorder', 'pillars', 'contentMap'];
   const FRESH = { photos: [], plans: [], result: [], simpleOrder: [] };
   const MAX = 20;
   let busy = false;
@@ -77,12 +77,13 @@
   const ph = (src, cls) => src ? `<img src="${esc(src)}" alt="">` : `<span class="pt-acc-ph${cls ? ' ' + cls : ''}" aria-hidden="true">#</span>`;
   const day = s => { const [y, m, d] = String(s).split('-').map(Number); const dt = new Date(y, m - 1, d);
     return dt.toLocaleDateString(state.lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' }); };
+  const stat = t => { const W = window.PTWork; if (!W) return ''; const d = dataOf(t.a.id), ph = (d.photos || []).find(x => x && x.id === t.p.photos[0]); return W.stName(W.statusOf(ph || { id: t.p.photos[0] }, d)); };
   const kind = p => p.purpose === 'story' ? 'Story' : p.purpose === 'carousel' ? 'Carousel' : 'Post';
   function list(){
     const { rows, todays } = summary();
     const today = todays.length ? `<div class="pt-acc-sec">${tr('Bugün paylaşılacaklar', 'Posting today')}</div>
       <div class="pt-acc-today">${todays.map(t => `<button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(t.a.id)}"><span class="pt-acc-av">${ph(avatar(t.a))}</span>
-        <span class="pt-acc-txt"><b>${esc(label(t.a))}</b><small>${esc(t.p.time || '')} · ${kind(t.p)}${t.p.caption ? ' · ' + esc(String(t.p.caption).slice(0, 40)) : ''}</small></span></button>`).join('')}</div>` : '';
+        <span class="pt-acc-txt"><b>${esc(label(t.a))}</b><small>${esc(t.p.time || '')} · ${kind(t.p)} · ${esc(stat(t))}${t.p.caption ? ' · ' + esc(String(t.p.caption).slice(0, 40)) : ''}</small></span></button>`).join('')}</div>` : '';
     const acc = rows.map(r => { const on = r.a.id === state.acc;
       const sub = [r.n ? tr(`${r.n} kare`, `${r.n} photos`) : tr('Boş', 'Empty'), r.next ? tr(`sıradaki ${day(r.next.date)}`, `next ${day(r.next.date)}`) : tr('plan yok', 'nothing planned'), r.week ? tr(`bu hafta ${r.week}`, `${r.week} this week`) : ''].filter(Boolean).join(' · ');
       return `<div class="pt-acc-item${on ? ' on' : ''}"><button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(r.a.id)}" aria-current="${on}">
@@ -147,5 +148,5 @@
   ensure();
   /* the first screen was drawn before this file loaded: draw it again so the account title shows at once */
   if (document.querySelector('.simple-profile')) { try { render(); } catch(_) {} }
-  window.PTSpaces = { to, add, remove, setType, list: all, current, summary, KEYS };
+  window.PTSpaces = { to, add, remove, setType, list: all, current, summary, label, avatar, dataOf, KEYS };
 })();

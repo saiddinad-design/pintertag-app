@@ -647,3 +647,28 @@ body.dark .pt-acc-av{background:#262626;border-color:rgba(255,255,255,.14)}
 .pt-acc-form{display:grid;gap:8px}
 .pt-acc-type{justify-self:start}
 .pt-acc-delbtn{color:#b3261e;margin-top:6px}
+
+/* workflow (workflow.js): status, pillars, Content Map */
+.pt-plan-bar{flex-wrap:wrap;row-gap:8px}
+.pt-map-switch{margin-left:auto}
+.pt-plan-bar .pt-map-switch+.pt-plan-switch{margin-left:0}
+.simple-tile{position:relative}
+.pt-map{position:absolute;inset:0;display:grid;place-items:center;padding:6px;background:color-mix(in srgb,var(--c) 88%,transparent);color:#fff;font-weight:600;font-size:12px;text-align:center;pointer-events:none;z-index:2;line-height:1.2}
+.pt-mapon .pt-slot-tag{display:none}
+.pt-map-legend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:10px 0 4px;font-size:12.5px}
+.pt-map-legend>div{display:flex;flex-wrap:wrap;gap:6px 12px}
+.pt-map-legend span{display:inline-flex;align-items:center;gap:5px}
+.pt-map-legend i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.pt-wf{display:grid;gap:8px;margin:12px 0 4px}
+.pt-wf-label{font-size:12px;font-weight:600;opacity:.6;display:flex;align-items:center;gap:8px;margin-top:4px}
+.pt-wf-label .text-button{font-size:12px;padding:0;min-height:0}
+.pt-wf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pt-wf-chip{border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:transparent;color:inherit;border-radius:999px;padding:7px 12px;min-height:36px;font:inherit;font-size:13px;cursor:pointer}
+.pt-wf-chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.pt-wf-post{margin-top:2px}
+.pt-wf-done{margin:0;color:#4E7A55;font-weight:600}
+.pt-pl{display:grid;gap:10px}
+.pt-pl-row{display:grid;gap:6px}
+.pt-pl-colors{display:flex;gap:8px;flex-wrap:wrap}
+.pt-pl-colors button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;background:var(--c);cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px var(--bg,#fff)}
+.pt-pl-colors button[aria-pressed=true]{border-color:currentColor}
