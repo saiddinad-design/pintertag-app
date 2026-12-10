@@ -51,7 +51,7 @@
     Object.assign(draft, { user: (v('pt-ige-user') || '').trim().replace(/^@/, ''), name: (v('pt-ige-name') || '').trim(), bio: (v('pt-ige-bio') || '').slice(0, BIO_MAX), link: (v('pt-ige-link') || '').trim(),
       followers: (v('pt-ige-f') || '').trim(), following: (v('pt-ige-g') || '').trim(), hidden: !document.getElementById('pt-ige-show').checked });
     document.querySelectorAll('[data-hl]').forEach(el => { const h = draft.hl[+el.dataset.hl]; if (h) h.title = el.value.trim(); }); }
-  function open(){ draft = JSON.parse(JSON.stringify(P())); draft.hl = draft.hl || []; editor(); }
+  function open(){ draft = Object.assign({ user: '', name: '', bio: '', link: '', followers: '', following: '', avatar: '', hl: [] }, JSON.parse(JSON.stringify(P()))); ['user','name','bio','link','followers','following'].forEach(k => { if (draft[k] == null) draft[k] = ''; }); draft.hl = draft.hl || []; editor(); }
 
   /* profile photo: square-cropped to 320 px so it stays small in storage */
   const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true; document.body.appendChild(pick);

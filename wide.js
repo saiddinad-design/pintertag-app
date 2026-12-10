@@ -88,9 +88,16 @@
       const n = (state.simpleOrder || []).length || (state.photos || []).length;
       const desk = document.createElement('div'); desk.className = 'pd';
       desk.innerHTML = side() + `<section class="pd-grid"><header class="pd-gridhead">
-          <div class="pd-title"><span class="pd-av">${face(a)}</span><div><h1>${esc(S().label(a))}</h1><small>${a.type === 'brand' ? T('Marka', 'Brand') : T('Kişisel', 'Personal')} · ${T(`${n} kare`, `${n} photos`)}</small></div>
-            <button class="pd-btn solid" data-action="upload">＋ ${T('Fotoğraf', 'Photos')}</button><button class="pd-btn" data-action="s-arrange"${n < 2 ? ' disabled' : ''} title="${T('Benim için düzenle', 'Arrange for me')}">${T('Düzenle', 'Arrange')}</button>
-            <button class="pd-icon" data-action="pt-acc-edit" data-id="${esc(a.id)}" aria-label="${T('Hesabı düzenle', 'Edit account')}">⋯</button></div>
+          <div class="pd-title">
+            <button class="pd-who" data-action="pt-ig-edit" title="${T('Profili düzenle', 'Edit profile')}"><span class="pd-av">${face(a)}</span>
+              <span class="pd-txt"><b>${esc(S().label(a))}</b><small>${a.type === 'brand' ? T('Marka', 'Brand') : T('Kişisel', 'Personal')} · ${T(`${n} kare`, `${n} photos`)}</small></span></button>
+            <button class="pd-btn solid" data-action="upload">＋ ${T('Fotoğraf ekle', 'Add photos')}</button>
+            <div class="pd-menu"><button class="pd-icon" data-pd-menu aria-haspopup="true" aria-expanded="false" aria-label="${T('Daha fazla', 'More')}">⋯</button>
+              <div class="pd-pop" role="menu" hidden>
+                <button role="menuitem" data-action="s-arrange"${n < 2 ? ' disabled' : ''}>${T('Benim için düzenle', 'Arrange for me')}</button>
+                <button role="menuitem" data-action="pt-ig-edit">${T('Profili düzenle', 'Edit profile')}</button>
+                <button role="menuitem" data-action="pt-acc-edit" data-id="${esc(a.id)}">${T('Hesap ayarları', 'Account settings')}</button>
+              </div></div></div>
           <div class="pd-tools"><span class="pd-slot-bar"></span></div>
         </header><div class="pd-feedwrap" title="${T('Bir kareyi takvimde bir günün üstüne sürükle: o güne planlanır.', 'Drag a frame onto a day in the calendar to plan it.')}"></div></section>` + cal();
       const wrap = desk.querySelector('.pd-feedwrap');
@@ -159,6 +166,11 @@
       const isNew = !planId && !state.plans.some(x => x && x.photos && x.photos[0] === id && x.purpose !== 'story');
       if (day && isNew){ let n = 0; const set = () => { const f = document.querySelector('#simple-date-form [name="day"]'); if (f){ f.value = day; f.dispatchEvent(new Event('change', { bubbles: true })); } else if (n++ < 40) setTimeout(set, 25); }; set(); }
       return r; }; }
+  /* the ⋯ menu: opens on click, closes on any other click or Escape */
+  document.addEventListener('click', e => { const t = e.target.closest('[data-pd-menu]'), open = document.querySelector('.pd-pop:not([hidden])');
+    if (open && (!t || open.parentElement !== t.parentElement)){ open.hidden = true; open.parentElement.querySelector('[data-pd-menu]').setAttribute('aria-expanded', 'false'); }
+    if (t){ const pop = t.parentElement.querySelector('.pd-pop'); pop.hidden = !pop.hidden; t.setAttribute('aria-expanded', String(!pop.hidden)); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const o = document.querySelector('.pd-pop:not([hidden])'); if (o) o.hidden = true; } });
   document.addEventListener('click', e => { const b = e.target.closest('[data-pd-month]'); if (!b) return; const v = Number(b.dataset.pdMonth); month = v ? month + v : 0; render(); });
 
   new MutationObserver(layout).observe(main, { childList: true });

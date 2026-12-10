@@ -818,3 +818,18 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pd .pt-map-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .pd .pt-map-legend>div{display:contents}
 .pd .pt-map-legend .text-button{margin:0;padding:0;font-size:11.5px}
+
+/* grid header: who (click to edit the profile) · Add photos · ⋯ */
+.pd-title{display:flex;align-items:center;gap:10px}
+.pd-who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px 8px 4px 4px;margin-left:-4px;border-radius:999px;cursor:pointer;text-align:left}
+.pd-who:hover{background:var(--soft)}
+.pd-who .pd-av{width:36px;height:36px}
+.pd-who b{font-size:15.5px;letter-spacing:-.2px}
+.pd-title .pd-btn{flex:0 0 auto;padding:8px 14px}
+.pd-menu{position:relative}
+.pd-icon{width:34px;height:34px;display:grid;place-items:center}
+.pd-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:190px;padding:6px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.28);display:grid}
+.pd-pop[hidden]{display:none}
+.pd-pop button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;font-size:13px!important;cursor:pointer}
+.pd-pop button:hover{background:var(--soft)}
+.pd-pop button:disabled{opacity:.4;cursor:default}
