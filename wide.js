@@ -1,34 +1,149 @@
-/* computer: no phone frame. The whole window is used: the grid on the left, the calendar on the right.
-   The app draws its grid as usual; this only moves that grid into the left column and adds the calendar beside it.
+/* computer: a planning desk, no phone frame.
+   left: every account and what goes out today · middle: the grid, sized so 12 frames fit without scrolling
+   right: the month, with each planned post as a small photo on its day.
+   Drag a frame from the grid onto a day to plan it; drag a post in the month to another day to move it.
    Phones, tablets and narrow windows keep the app exactly as it is. */
 (function(){
-  const main = document.getElementById('main'); if (!main || typeof simpleCalendar !== 'function') return;
+  const main = document.getElementById('main'); if (!main || typeof simpleGrid !== 'function') return;
   const mq = matchMedia('(min-width:760px) and (hover:hover) and (pointer:fine)');
   const q = new URLSearchParams(location.search);
   const isWide = () => mq.matches && q.get('pt-frame') !== '1' && q.get('legacy') !== '1';
-  const pos = { g: 0, c: 0 };
-  let busy = false;
+  const S = () => window.PTSpaces, W = () => window.PTWork;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const loc = () => state.lang === 'en' ? 'en-GB' : 'tr-TR';
+  const ymd = d => localDate(d);
+  let month = 0, busy = false, gridTop = 0;
 
+  /* ---------- pieces ---------- */
+  const face = a => { const S_ = S(), av = S_.avatar(a); if (av) return `<img src="${esc(av)}" alt="">`;
+    const m = S_.mark(a), on = W() ? W().ink(m.c) : '#fff'; return `<span class="pd-mark" style="--c:${m.c};--on:${on}">${esc(m.ch)}</span>`; };
+  const kind = p => p.purpose === 'story' ? 'Story' : p.purpose === 'carousel' ? 'Carousel' : 'Post';
+  const photoOf = (d, id) => (d.photos || []).find(x => x && x.id === id);
+
+  function side(){
+    const sum = S().summary(), today = sum.todays;
+    const accs = sum.rows.map(r => { const on = r.a.id === state.acc;
+      const sub = [r.n ? T(`${r.n} kare`, `${r.n} photos`) : T('Boş', 'Empty'), r.week ? T(`bu hafta ${r.week}`, `${r.week} this week`) : ''].filter(Boolean).join(' · ');
+      return `<button class="pd-acc${on ? ' on' : ''}" data-action="pt-acc-go" data-id="${esc(r.a.id)}" aria-current="${on}">
+        <span class="pd-av">${face(r.a)}</span><span class="pd-txt"><b>${esc(S().label(r.a))}</b><small>${sub}</small></span>${r.today.length ? `<i class="pd-badge">${r.today.length}</i>` : ''}</button>`; }).join('');
+    const tod = today.length ? today.map(t => { const d = S().dataOf(t.a.id), st = W() ? W().statusOf(photoOf(d, t.p.photos[0]) || { id: t.p.photos[0] }, d) : null;
+      return `<button class="pd-today" data-action="pt-cal-open" data-acc="${esc(t.a.id)}" data-id="${esc(t.p.photos[0])}" data-plan="${esc(t.p.id)}">
+        <span class="pd-th" data-th="${esc(t.a.id)}|${esc(t.p.photos[0])}">${face(t.a)}</span>
+        <span class="pd-txt"><b>${esc(t.p.time || '')} · ${esc(S().label(t.a))}</b><small>${kind(t.p)}${st ? ' · ' + esc(W().stName(st)) : ''}</small></span></button>`; }).join('')
+      : `<p class="pd-empty">${T('Bugün paylaşılacak post yok.', 'Nothing goes out today.')}</p>`;
+    return `<aside class="pd-side">
+      <div class="pd-logo">pintertag</div>
+      <div class="pd-sec">${T('Hesaplar', 'Accounts')}</div><div class="pd-list">${accs}</div>
+      <button class="pd-add" data-action="pt-acc-new">＋ ${T('Hesap ekle', 'Add account')}</button>
+      <div class="pd-sec">${T('Bugün', 'Today')} · ${today.length}</div><div class="pd-list">${tod}</div>
+      <div class="pd-foot"><button data-action="pt-booth-open">${T('Kabin', 'Booth')}</button><button data-action="s-settings">${T('Ayarlar', 'Settings')}</button></div>
+    </aside>`;
+  }
+
+  function cal(){
+    const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + month, 1);
+    const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+    const all = state.calAll === true && S().summary().rows.length > 1, today = ymd(now);
+    const items = {}; /* date → posts */
+    S().summary().rows.forEach(r => { if (!all && r.a.id !== state.acc) return; const d = S().dataOf(r.a.id);
+      (d.plans || []).forEach(p => { if (!p || !p.date || p.purpose === 'story' || !p.photos || !p.photos[0]) return; (items[p.date] = items[p.date] || []).push({ a: r.a, d, p }); }); });
+    Object.values(items).forEach(l => l.sort((x, y) => String(x.p.time || '').localeCompare(String(y.p.time || ''))));
+    const wd = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'short' }));
+    let cells = '';
+    for (let i = 0; i < 42; i++){
+      const d = new Date(start); d.setDate(start.getDate() + i); const k = ymd(d), out = d.getMonth() !== first.getMonth();
+      const list = items[k] || [], show = list.slice(0, 3);
+      cells += `<div class="pd-day${out ? ' out' : ''}${k === today ? ' today' : ''}${k < today ? ' past' : ''}" data-pd-day="${k}">
+        <span class="pd-num">${d.getDate()}</span><div class="pd-posts">${show.map(x => { const mine = x.a.id === state.acc;
+          return `<button class="pd-post" ${mine ? `draggable="true" data-action="s-date" data-id="${esc(x.p.photos[0])}"` : `data-action="pt-cal-open" data-acc="${esc(x.a.id)}" data-id="${esc(x.p.photos[0])}"`} data-plan="${esc(x.p.id)}" style="--c:${S().mark(x.a).c}" title="${esc(S().label(x.a) + ' · ' + (x.p.time || '') + ' · ' + kind(x.p))}">
+            <span class="pd-th"${mine ? '' : ` data-th="${esc(x.a.id)}|${esc(x.p.photos[0])}"`}>${mine ? simpleImage(x.p.photos[0]) : face(x.a)}</span><small>${esc(x.p.time || '')}</small></button>`; }).join('')}
+          ${list.length > 3 ? `<span class="pd-more">+${list.length - 3}</span>` : ''}</div></div>`;
+    }
+    const seg = S().summary().rows.length > 1 ? `<div class="pd-seg"><button data-action="pt-cal" data-v="one" aria-pressed="${!all}">${T('Bu hesap', 'This account')}</button><button data-action="pt-cal" data-v="all" aria-pressed="${all}">${T('Tüm hesaplar', 'All accounts')}</button></div>` : '';
+    return `<section class="pd-cal">
+      <header class="pd-calhead"><div class="pd-month"><button data-pd-month="-1" aria-label="${T('Önceki ay', 'Previous month')}">‹</button>
+        <h2>${first.toLocaleDateString(loc(), { month: 'long', year: 'numeric' })}</h2><button data-pd-month="1" aria-label="${T('Sonraki ay', 'Next month')}">›</button>
+        ${month ? `<button class="pd-now" data-pd-month="0">${T('Bugün', 'Today')}</button>` : ''}</div>${seg}</header>
+      <div class="pd-wd">${wd.map(x => `<span>${esc(x)}</span>`).join('')}</div>
+      <div class="pd-month-grid">${cells}</div>
+    </section>`;
+  }
+
+  /* ---------- layout: take the grid the app just drew and set the desk around it ---------- */
   function layout(){
-    const on = isWide() && document.body.classList.contains('simple-mode') && !simplePreview;
+    const on = isWide() && document.body.classList.contains('simple-mode') && !simplePreview && !!S();
     document.body.classList.toggle('pt-wide', on);
     if (!on || busy) return;
     const app = main.querySelector(':scope > .simple-app'); if (!app) return;
-    /* both are on screen, so the grid is always the left one */
     if (simpleTab === 'calendar'){ simpleTab = 'grid'; render(); return; }
+    const feed = app.querySelector('.simple-feed'); if (!feed){ document.body.classList.remove('pt-wide'); return; } /* empty account: the app's own first screen */
     busy = true;
     try {
-      const wrap = document.createElement('div'); wrap.className = 'pt-wide-app';
-      const cal = document.createElement('section'); cal.className = 'pt-w-cal simple-app'; cal.innerHTML = simpleCalendar();
-      app.classList.add('pt-w-grid');
-      main.insertBefore(wrap, app); wrap.appendChild(app); wrap.appendChild(cal);
-      app.scrollTop = pos.g; cal.scrollTop = pos.c;
-      app.addEventListener('scroll', () => pos.g = app.scrollTop, { passive: true });
-      cal.addEventListener('scroll', () => pos.c = cal.scrollTop, { passive: true });
+      const a = S().current(), bar = app.querySelector('.pt-plan-bar'), legend = app.querySelector('.pt-map-legend');
+      const n = (state.simpleOrder || []).length || (state.photos || []).length;
+      const desk = document.createElement('div'); desk.className = 'pd';
+      desk.innerHTML = side() + `<section class="pd-grid"><header class="pd-gridhead">
+          <div class="pd-title"><span class="pd-av">${face(a)}</span><div><h1>${esc(S().label(a))}</h1><small>${a.type === 'brand' ? T('Marka', 'Brand') : T('Kişisel', 'Personal')} · ${T(`${n} kare`, `${n} photos`)}</small></div>
+            <button class="pd-icon" data-action="pt-acc-edit" data-id="${esc(a.id)}" aria-label="${T('Hesabı düzenle', 'Edit account')}">⋯</button></div>
+          <div class="pd-tools"><span class="pd-slot-bar"></span><button class="pd-btn solid" data-action="upload">＋ ${T('Fotoğraf ekle', 'Add photos')}</button><button class="pd-btn" data-action="s-arrange"${n < 2 ? ' disabled' : ''}>${T('Benim için düzenle', 'Arrange for me')}</button></div>
+        </header><div class="pd-feedwrap"></div><p class="pd-hint">${T('Bir kareyi sağdaki takvimde bir günün üstüne sürükle: o güne planlanır.', 'Drag a frame onto a day in the calendar to plan it.')}</p></section>` + cal();
+      const wrap = desk.querySelector('.pd-feedwrap');
+      if (bar) desk.querySelector('.pd-slot-bar').replaceWith(bar); else desk.querySelector('.pd-slot-bar').remove();
+      wrap.appendChild(feed); if (legend) wrap.appendChild(legend);
+      app.replaceWith(desk);
+      const g = desk.querySelector('.pd-grid'); g.scrollTop = gridTop; g.addEventListener('scroll', () => gridTop = g.scrollTop, { passive: true });
+      thumbs(desk);
     } finally { busy = false; }
   }
-  /* whatever draws the screen, lay it out again right after */
+  /* other accounts' photos live in the device database */
+  async function thumbs(root){
+    for (const el of root.querySelectorAll('[data-th]')){ const [aid, pid] = el.dataset.th.split('|'); el.removeAttribute('data-th');
+      if (aid === state.acc){ el.innerHTML = simpleImage(pid); continue; }
+      const p = photoOf(S().dataOf(aid), pid); if (!p || !p.src) continue; let src = '';
+      if (/^data:|^blob:|^assets\//.test(p.src)) src = p.src; else if (/^idb:/.test(p.src) && window.PTStore){ try { const v = await PTStore.get(p.src.slice(4)); if (typeof v === 'string') src = v; } catch(_) {} }
+      if (src && el.isConnected){ el.innerHTML = ''; const im = new Image(); im.alt = ''; im.src = src; el.appendChild(im); } }
+  }
+
+  /* ---------- planning by dragging ---------- */
+  function plan(pid, date){
+    const p = simplePhoto(pid); if (!p) return;
+    let pl = state.plans.find(x => x && x.photos && x.photos[0] === pid && x.purpose !== 'story');
+    const moved = !!pl;
+    if (pl) pl.date = date;
+    else { pl = { id: crypto.randomUUID(), photos: [pid, ...(p.carousel || [])], date, time: '12:00', caption: '', purpose: (p.carousel || []).length ? 'carousel' : 'post' }; state.plans.push(pl); }
+    try { save(); } catch(_) {}
+    render();
+    const nice = new Date(date + 'T12:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long' });
+    toast(moved ? T(`${nice} gününe taşındı.`, `Moved to ${nice}.`) : T(`${nice} · ${pl.time} için planlandı. Saati değiştirmek için takvimdeki posta tıkla.`, `Planned for ${nice} · ${pl.time}. Click the post in the calendar to change the time.`));
+  }
+  /* a frame dragged from the grid: dropped on a day it is planned, anywhere else the grid's own reorder runs */
+  if (typeof gridDragEnd === 'function'){
+    const _end = gridDragEnd;
+    gridDragEnd = function(commit){
+      const d = typeof gridDrag !== 'undefined' ? gridDrag : null;
+      document.querySelectorAll('.pd-day.over').forEach(x => x.classList.remove('over'));
+      if (d && d.active && commit && document.body.classList.contains('pt-wide')){
+        const cell = document.elementFromPoint(d.x, d.y); const day = cell && cell.closest('[data-pd-day]');
+        if (day){ _end(false); plan(d.id, day.dataset.pdDay); return; }
+      }
+      return _end.apply(this, arguments);
+    };
+    document.addEventListener('mousemove', e => { if (typeof gridDrag === 'undefined' || !gridDrag || !gridDrag.active || !document.body.classList.contains('pt-wide')) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY), day = el && el.closest('[data-pd-day]');
+      document.querySelectorAll('.pd-day.over').forEach(x => x !== day && x.classList.remove('over')); if (day) day.classList.add('over'); });
+  }
+  /* a post in the month dragged to another day */
+  document.addEventListener('dragstart', e => { const b = e.target.closest && e.target.closest('.pd-post[draggable]'); if (!b) return;
+    e.dataTransfer.setData('text/x-pt-plan', b.dataset.plan); e.dataTransfer.effectAllowed = 'move'; });
+  document.addEventListener('dragover', e => { const day = e.target.closest && e.target.closest('[data-pd-day]'); if (!day || !e.dataTransfer.types.includes('text/x-pt-plan')) return;
+    e.preventDefault(); document.querySelectorAll('.pd-day.over').forEach(x => x !== day && x.classList.remove('over')); day.classList.add('over'); });
+  document.addEventListener('dragleave', e => { const day = e.target.closest && e.target.closest('[data-pd-day]'); if (day && !day.contains(e.relatedTarget)) day.classList.remove('over'); });
+  document.addEventListener('drop', e => { const day = e.target.closest && e.target.closest('[data-pd-day]'); const id = e.dataTransfer && e.dataTransfer.getData('text/x-pt-plan'); if (!day || !id) return;
+    e.preventDefault(); day.classList.remove('over'); const pl = state.plans.find(x => x.id === id); if (pl) plan(pl.photos[0], day.dataset.pdDay); });
+
+  document.addEventListener('click', e => { const b = e.target.closest('[data-pd-month]'); if (!b) return; const v = Number(b.dataset.pdMonth); month = v ? month + v : 0; render(); });
+
   new MutationObserver(layout).observe(main, { childList: true });
-  mq.addEventListener('change', () => { if (!isWide()){ document.body.classList.remove('pt-wide'); render(); } else layout(); });
-  layout();
+  mq.addEventListener('change', () => { if (!isWide()) document.body.classList.remove('pt-wide'); render(); });
+  render();
 })();
