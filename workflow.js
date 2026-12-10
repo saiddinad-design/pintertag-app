@@ -9,12 +9,20 @@
     ['review',  'Onayda',    'In review', '#6F5C6E'],
     ['planned', 'Planlandı', 'Planned',   '#3F4B5D'],
     ['posted',  'Yayında',   'Posted',    '#4E7A55']];
-  /* the same muted family as the grid plan, dark enough for white text */
-  const COLORS = ['#9B7D5E', '#3F4B5D', '#7E8C7B', '#6F5C6E', '#5E7482', '#A0627A', '#8C8578', '#4E5A49'];
+  /* content colours: the 2027 palette (aqua, royal blue, orange, pop pink, meadow green, clay, deep red, anthracite).
+     only content is coloured (pillars, Content Map, account marks); the app itself stays black, white and grey. */
+  const COLORS = ['#5CC8C2', '#2B4FD8', '#F2762E', '#F28DB2', '#6FA35A', '#B07E6C', '#B3261E', '#3A3D42'];
+  const NAMES = [['Aqua', 'Aqua'], ['Kraliyet', 'Royal'], ['Turuncu', 'Orange'], ['Pembe', 'Pink'], ['Çayır', 'Meadow'], ['Kil', 'Clay'], ['Kırmızı', 'Red'], ['Antrasit', 'Anthracite']];
   const DEF = {
-    brand:    [['Ürün', 'Product'], ['Kampanya', 'Campaign'], ['Kamera arkası', 'Behind the scenes'], ['Müşteri', 'Customers']],
-    personal: [['Stil', 'Style'], ['Mekân', 'Places'], ['Anlar', 'Moments'], ['Portre', 'Portrait']]
+    brand:    [['Ürün', 'Product', 1], ['Kampanya', 'Campaign', 6], ['Kamera arkası', 'Behind the scenes', 5], ['Müşteri', 'Customers', 4]],
+    personal: [['Stil', 'Style', 3], ['Mekân', 'Places', 0], ['Anlar', 'Moments', 2], ['Portre', 'Portrait', 7]]
   };
+  /* text on a colour: dark on light colours, white on dark ones (whichever reads better) */
+  function ink(hex){ const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return '#fff';
+    const n = parseInt(m[1], 16), ch = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    const L = .2126 * ch(n >> 16 & 255) + .7152 * ch(n >> 8 & 255) + .0722 * ch(n & 255);
+    return (1.05 / (L + .05)) >= ((L + .05) / .0655) ? '#fff' : '#151515'; }
+  const cv = c => `--c:${c};--on:${ink(c)}`;
   const MAXP = 5;
   const stOf = id => STATUS.find(s => s[0] === id);
   const stName = s => T(s[1], s[2]);
@@ -24,7 +32,7 @@
   function pillars(){
     if (!Array.isArray(state.pillars) || !state.pillars.length){
       const base = DEF[state.mode === 'brand' ? 'brand' : 'personal'];
-      state.pillars = base.map((n, i) => ({ id: 'p' + i, name: T(n[0], n[1]), c: COLORS[i] }));
+      state.pillars = base.map((n, i) => ({ id: 'p' + i, name: T(n[0], n[1]), c: COLORS[n[2]] }));
     }
     return state.pillars;
   }
@@ -45,7 +53,7 @@
     h = h.replace('<div class="simple-feed">', '<div class="simple-feed pt-mapon">');
     h = h.replace(/<button class="simple-tile" data-action="s-photo" data-id="([^"]*)">/g, (m, id) => {
       const pl = pillarOf(simplePhoto(unesc(id)));
-      return m + `<span class="pt-map" style="--c:${pl ? pl.c : '#B5B1AA'}" aria-hidden="true">${esc(pl ? pl.name : T('Pillar yok', 'No pillar'))}</span>`; });
+      return m + `<span class="pt-map" style="${cv(pl ? pl.c : '#B5B1AA')}" aria-hidden="true">${esc(pl ? pl.name : T('Pillar yok', 'No pillar'))}</span>`; });
     const ids = simpleIds(), cnt = {}; ids.slice(0, 9).forEach(id => { const pl = pillarOf(simplePhoto(id)); const k = pl ? pl.id : ''; cnt[k] = (cnt[k] || 0) + 1; });
     const leg = pillars().map(x => `<span><i style="--c:${x.c}"></i>${esc(x.name)} · ${cnt[x.id] || 0}</span>`).join('') + (cnt[''] ? `<span><i style="--c:#B5B1AA"></i>${T('Pillar yok', 'No pillar')} · ${cnt['']}</span>` : '');
     const legend = `<div class="pt-map-legend"><div>${leg}</div>${action('pt-pl-edit', T('Pillar’ları düzenle', 'Edit pillars'), 'text-button')}</div>`;
@@ -65,10 +73,10 @@
     const cur = statusOf(p), pl = pillarOf(p);
     return `<div class="pt-wf" data-id="${esc(p.id)}">
       <div class="pt-wf-label">${T('Durum', 'Status')}</div>
-      <div class="pt-wf-chips" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="--c:${s[3]}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
+      <div class="pt-wf-chips" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="${cv(s[3])}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
       ${cur[0] !== 'posted' ? action('pt-wf-posted', '✓ ' + T('Yayında olarak işaretle', 'Mark as posted'), 'pill wide pt-wf-post') : `<p class="small muted pt-wf-done">✓ ${T('Instagram’da yayında.', 'Live on Instagram.')}</p>`}
       <div class="pt-wf-label">${T('Pillar', 'Pillar')} <button type="button" class="text-button pt-wf-editp" data-action="pt-pl-edit">${T('düzenle', 'edit')}</button></div>
-      <div class="pt-wf-chips" role="group" aria-label="Pillar">${pillars().map(x => `<button type="button" class="pt-wf-chip" data-action="pt-wf-pillar" data-v="${esc(x.id)}" style="--c:${x.c}" aria-pressed="${!!pl && pl.id === x.id}">${esc(x.name)}</button>`).join('')}</div>
+      <div class="pt-wf-chips" role="group" aria-label="Pillar">${pillars().map(x => `<button type="button" class="pt-wf-chip" data-action="pt-wf-pillar" data-v="${esc(x.id)}" style="${cv(x.c)}" aria-pressed="${!!pl && pl.id === x.id}">${esc(x.name)}</button>`).join('')}</div>
     </div>`;
   }
   function refreshBlock(p){ const el = document.querySelector('#modal-body .pt-wf'); if (el) el.outerHTML = block(p); }
@@ -78,7 +86,7 @@
   function editor(){
     const list = pillars().map(x => ({ ...x }));
     const row = (x, i) => `<div class="pt-pl-row" data-i="${i}"><input class="field" maxlength="22" data-pl-name value="${esc(x.name)}" placeholder="${T('Pillar adı', 'Pillar name')}">
-      <div class="pt-pl-colors" role="group" aria-label="${T('Renk', 'Colour')}">${COLORS.map(c => `<button type="button" data-pl-color="${c}" style="--c:${c}" aria-pressed="${c === x.c}" aria-label="${c}"></button>`).join('')}</div></div>`;
+      <div class="pt-pl-colors" role="group" aria-label="${T('Renk', 'Colour')}">${COLORS.map(c => `<button type="button" data-pl-color="${c}" style="--c:${c}" aria-pressed="${c === x.c}" aria-label="${T(...NAMES[COLORS.indexOf(c)])}" title="${T(...NAMES[COLORS.indexOf(c)])}"></button>`).join('')}</div></div>`;
     modal(T('pillar’lar.', 'pillars.'), `<form id="pt-pl-form" class="pt-pl"><p class="small muted">${T('Bu hesabın 3-5 ana konusu. Content Map grid’ini bu renklerle boyar; dengeyi bir bakışta görürsün.', 'This account’s 3-5 main topics. Content Map colours your grid with them so you see the balance at a glance.')}</p>
       ${Array.from({ length: MAXP }, (_, i) => row(list[i] || { name: '', c: COLORS[i] }, i)).join('')}
       <p class="small muted">${T('Boş bıraktığın satır kaydedilmez. En az 3 pillar önerilir.', 'Empty rows are not saved. 3 or more pillars work best.')}</p>
@@ -112,5 +120,5 @@
   /* the first screen was drawn before this file loaded */
   if (document.querySelector('.simple-profile')) { try { render(); } catch(_) {} }
   window.PTState = () => state;
-  window.PTWork = { STATUS, statusOf, stName, pillars, pillarOf, planOf };
+  window.PTWork = { ink, COLORS, STATUS, statusOf, stName, pillars, pillarOf, planOf };
 })();

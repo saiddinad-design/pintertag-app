@@ -29,11 +29,14 @@
   const dataOf = id => id === state.acc ? state : ((state.spaces || {})[id] || {});
   const label = a => { const d = dataOf(a.id), u = d.igp && d.igp.user; return a.name || u || (a.type === 'brand' ? tr('Marka', 'Brand') : tr('Kişisel', 'Personal')); };
   /* an account with no photo still has a face: its first letter on its own colour */
-  const MARK = ['#9B7D5E', '#3F4B5D', '#7E8C7B', '#6F5C6E', '#5E7482', '#A0627A', '#8C8578', '#4E5A49'];
-  const mark = a => { let n = 0; for (const c of String(a.id)) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-    const ch = (String(label(a)).match(/[\p{L}\p{N}]/u) || ['#'])[0].toLocaleUpperCase(state.lang === 'en' ? 'en' : 'tr');
-    return { ch, c: MARK[n % MARK.length] }; };
-  const markHtml = a => { const m = mark(a); return `<span class="pt-acc-mark" style="--c:${m.c}" aria-hidden="true">${esc(m.ch)}</span>`; };
+  const MARK = ['#5CC8C2', '#2B4FD8', '#F2762E', '#F28DB2', '#6FA35A', '#B07E6C', '#B3261E', '#3A3D42'];
+  const inkOf = c => (window.PTWork && PTWork.ink) ? PTWork.ink(c) : '#fff';
+  /* each account keeps its own colour: the first one no other account uses yet */
+  function colour(a){ if (MARK.includes(a.color)) return a.color; const used = new Set(all().map(x => x.color).filter(Boolean));
+    a.color = MARK.find(c => !used.has(c)) || MARK[all().indexOf(a) % MARK.length]; return a.color; }
+  const mark = a => { const ch = (String(label(a)).match(/[\p{L}\p{N}]/u) || ['#'])[0].toLocaleUpperCase(state.lang === 'en' ? 'en' : 'tr');
+    return { ch, c: colour(a) }; };
+  const markHtml = a => { const m = mark(a); return `<span class="pt-acc-mark" style="--c:${m.c};--on:${inkOf(m.c)}" aria-hidden="true">${esc(m.ch)}</span>`; };
   const avatar = a => { const d = dataOf(a.id); return d.igp && d.igp.avatar || ''; };
 
   async function to(id){
@@ -148,7 +151,7 @@
       out += `<button class="pt-cal-row" data-action="pt-cal-open" data-acc="${esc(r.a.id)}" data-id="${esc(r.p.photos[0])}" data-plan="${esc(r.p.id)}">
         <span class="pt-cal-th" data-th="${esc(r.a.id)}|${esc(r.p.photos[0])}">${face(r.a)}</span>
         <span class="pt-acc-txt"><b>${esc(label(r.a))}</b><small>${esc(r.p.time || '')} · ${kind(r.p)}${r.p.caption ? ' · ' + esc(String(r.p.caption).slice(0, 40)) : ''}</small></span>
-        ${st ? `<span class="pt-cal-st" style="--c:${st[3]}">${esc(W.stName(st))}</span>` : ''}</button>`; });
+        ${st ? `<span class="pt-cal-st" style="--c:${st[3]};--on:${inkOf(st[3])}">${esc(W.stName(st))}</span>` : ''}</button>`; });
     setTimeout(thumbs, 0);
     return `<div class="pt-cal-all">${out}</div></div>`;
   }
