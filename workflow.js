@@ -77,18 +77,21 @@
     if (ov){ ed.classList.add('pt-compact'); const text = ov.querySelector(':scope > div:not(.simple-sheet-photo)'), tools = document.createElement('div');
       tools.className = 'pt-tools'; [ed.querySelector('.edit-primary'), ed.querySelector('.edit-links')].forEach(x => x && tools.appendChild(x));
       if (text) text.replaceWith(tools); else ov.appendChild(tools);
-      const dlg = ed.closest('dialog'); if (dlg) dlg.classList.add('pt-compact-dlg'); }
+      const dlg = ed.closest('dialog'); if (dlg) dlg.classList.add('pt-compact-dlg');  showPicked(); }
   };
   function block(p){
     const cur = statusOf(p), pl = pillarOf(p);
     return `<div class="pt-wf" data-id="${esc(p.id)}">
       <div class="pt-wf-label">${T('Durum', 'Status')}</div>
-      <div class="pt-wf-chips" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="${cv(s[3])}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
+      <div class="pt-wf-chips pt-row" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="${cv(s[3])}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
       <div class="pt-wf-label">${T('Pillar', 'Pillar')} <button type="button" class="text-button pt-wf-editp" data-action="pt-pl-edit">${T('düzenle', 'edit')}</button></div>
       <div class="pt-wf-chips" role="group" aria-label="Pillar">${pillars().map(x => `<button type="button" class="pt-wf-chip" data-action="pt-wf-pillar" data-v="${esc(x.id)}" style="${cv(x.c)}" aria-pressed="${!!pl && pl.id === x.id}">${esc(x.name)}</button>`).join('')}</div>
     </div>`;
   }
-  function refreshBlock(p){ const el = document.querySelector('#modal-body .pt-wf'); if (el) el.outerHTML = block(p); }
+  function showPicked(){ const r = document.querySelector('#modal-body .pt-row'), c = r && r.querySelector('[aria-pressed="true"]');
+    if (c && (c.offsetLeft + c.offsetWidth > r.scrollLeft + r.clientWidth || c.offsetLeft < r.scrollLeft)) r.scrollLeft = c.offsetLeft - 22; }
+  function refreshBlock(p){ const el = document.querySelector('#modal-body .pt-wf'), x = el && el.querySelector('.pt-row'), sl = x ? x.scrollLeft : 0;
+    if (el) el.outerHTML = block(p); const n = document.querySelector('#modal-body .pt-row'); if (n) n.scrollLeft = sl; }
 
   /* ---------- pillar editor: 3-5 names, each with a colour ---------- */
   let back = null;

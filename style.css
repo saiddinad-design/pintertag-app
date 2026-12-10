@@ -709,3 +709,8 @@ body.dark .pt-acc-av{background:#262626;border-color:rgba(255,255,255,.14)}
 .photo-editor.pt-compact .pt-wf-chip{min-height:32px;padding:5px 11px;font-size:12.5px}
 .photo-editor.pt-compact .simple-details summary{padding:10px 3px 0}
 dialog.pt-compact-dlg h2{font-size:24px}
+/* smaller, safer remove button; status on one row you swipe */
+.photo-editor.pt-compact .photo-remove-x{top:5px;right:5px;left:auto;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;font-size:14px;line-height:24px;background:rgba(0,0,0,.55);color:#fff;border:0;box-shadow:none}
+.photo-editor.pt-compact .pt-wf-chips.pt-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px;-webkit-overflow-scrolling:touch}
+.photo-editor.pt-compact .pt-wf-chips.pt-row::-webkit-scrollbar{display:none}
+.photo-editor.pt-compact .pt-wf-chips.pt-row .pt-wf-chip{flex:0 0 auto}
