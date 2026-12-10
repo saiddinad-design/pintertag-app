@@ -75,7 +75,25 @@
   }
 
   /* ---------- layout: take the grid the app just drew and set the desk around it ---------- */
+  /* settings on a computer: the list on the left, the chosen page on the right, no page changes */
+  function settingsSplit(){
+    if (!isWide() || typeof settingsPage !== 'function' || typeof settingsScreen === 'undefined' || !settingsScreen) return false;
+    if (!main.querySelector(':scope > .native-settings')) return !!main.querySelector(':scope > .pd-set');
+    busy = true;
+    try {
+      const cur = settingsScreen, show = cur === 'home' ? 'backup' : cur;
+      settingsScreen = 'home'; let left = settingsPage();
+      settingsScreen = show; const right = settingsPage();
+      settingsScreen = cur;
+      left = left.replace('data-action="ns-back"', 'data-action="pd-set-exit"').replace(`data-page="${show}"`, `data-page="${show}" aria-current="page"`);
+      main.innerHTML = `<div class="pd-set"><div class="pd-set-l">${left}</div><div class="pd-set-r">${right}</div></div>`;
+    } finally { busy = false; }
+    return true;
+  }
+  document.addEventListener('click', e => { if (!e.target.closest('[data-action="pd-set-exit"]')) return; settingsScreen = 'home'; settingsBack(); });
+
   function layout(){
+    if (settingsSplit()) return;
     const on = isWide() && document.body.classList.contains('simple-mode') && !simplePreview && !!S();
     if (busy) return;
     if (!on){ document.body.classList.remove('pt-wide'); return; }

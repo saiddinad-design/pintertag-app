@@ -855,3 +855,12 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
   .native-settings-content>*:first-child{margin-bottom:6px}
   .native-setting-choice{min-height:46px;padding:10px 0;font-size:14.5px}
 }
+
+/* settings, two panes on a computer */
+.pd-set{display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr);height:100dvh}
+.pd-set>div{min-height:0;overflow-y:auto}
+.pd-set-l{border-right:1px solid var(--line)}
+.pd-set .native-settings{max-width:none;margin:0}
+.pd-set-r .native-settings-header button{visibility:hidden}
+.pd-set-r .native-settings-content{max-width:620px;padding:24px 40px}
+.pd-set-l .native-setting-row[aria-current=page]{background:var(--soft);border-radius:12px;border-bottom-color:transparent;padding-left:10px;padding-right:10px;margin:0 -10px;width:calc(100% + 20px)}
