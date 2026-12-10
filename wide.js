@@ -89,9 +89,10 @@
       const desk = document.createElement('div'); desk.className = 'pd';
       desk.innerHTML = side() + `<section class="pd-grid"><header class="pd-gridhead">
           <div class="pd-title"><span class="pd-av">${face(a)}</span><div><h1>${esc(S().label(a))}</h1><small>${a.type === 'brand' ? T('Marka', 'Brand') : T('Kişisel', 'Personal')} · ${T(`${n} kare`, `${n} photos`)}</small></div>
+            <button class="pd-btn solid" data-action="upload">＋ ${T('Fotoğraf', 'Photos')}</button><button class="pd-btn" data-action="s-arrange"${n < 2 ? ' disabled' : ''} title="${T('Benim için düzenle', 'Arrange for me')}">${T('Düzenle', 'Arrange')}</button>
             <button class="pd-icon" data-action="pt-acc-edit" data-id="${esc(a.id)}" aria-label="${T('Hesabı düzenle', 'Edit account')}">⋯</button></div>
-          <div class="pd-tools"><span class="pd-slot-bar"></span><button class="pd-btn solid" data-action="upload">＋ ${T('Fotoğraf ekle', 'Add photos')}</button><button class="pd-btn" data-action="s-arrange"${n < 2 ? ' disabled' : ''}>${T('Benim için düzenle', 'Arrange for me')}</button></div>
-        </header><div class="pd-feedwrap"></div><p class="pd-hint">${T('Bir kareyi sağdaki takvimde bir günün üstüne sürükle: o güne planlanır.', 'Drag a frame onto a day in the calendar to plan it.')}</p></section>` + cal();
+          <div class="pd-tools"><span class="pd-slot-bar"></span></div>
+        </header><div class="pd-feedwrap" title="${T('Bir kareyi takvimde bir günün üstüne sürükle: o güne planlanır.', 'Drag a frame onto a day in the calendar to plan it.')}"></div></section>` + cal();
       const wrap = desk.querySelector('.pd-feedwrap');
       if (bar) desk.querySelector('.pd-slot-bar').replaceWith(bar); else desk.querySelector('.pd-slot-bar').remove();
       wrap.appendChild(feed); if (legend) wrap.appendChild(legend);

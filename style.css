@@ -796,9 +796,25 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pd-legend .pd-legend-note{opacity:.75}
 
 /* symmetric halves: the grid is centred in its half, as big as the height allows */
-/* the grid fills its half (small margins); a tall grid scrolls inside its own column */
-.pd{--gw:clamp(300px,calc((100vw - 232px) / 2 - 40px),820px)}
-@media(max-width:1100px){.pd{--gw:clamp(280px,calc((100vw - 200px) / 2 - 36px),820px)}}
-@media(max-width:940px){.pd{--gw:clamp(260px,calc((100vw - 64px) / 2 - 32px),820px)}}
-.pd-grid{padding-left:20px!important;padding-right:20px!important}
-.pd-grid{display:flex;flex-direction:column;align-items:center}
+/* the whole desk fits one screen: the grid is as big as its half and the window height allow, nothing scrolls */
+.pd{--head:112px;--gw:clamp(240px,min(calc((100dvh - var(--head) - 24px) * .75 - 2px),calc((100vw - 232px) / 2 - 40px)),820px)}
+.pd:has(.pt-map-legend){--head:186px}
+.pd .pt-map-legend{margin-top:6px;font-size:11.5px}
+@media(max-width:1100px){.pd{--gw:clamp(240px,min(calc((100dvh - var(--head) - 24px) * .75 - 2px),calc((100vw - 200px) / 2 - 36px)),820px)}}
+@media(max-width:940px){.pd{--gw:clamp(220px,min(calc((100dvh - var(--head) - 24px) * .75 - 2px),calc((100vw - 64px) / 2 - 32px)),820px)}}
+.pd-grid{padding:14px 20px 10px!important}
+.pd-gridhead{margin-bottom:8px}
+.pd-title{gap:8px;margin-bottom:8px}
+.pd-title .pd-av{width:30px;height:30px}
+.pd-title h1{font-size:16px}
+.pd-title small{font-size:11px}
+.pd-title .pd-btn{flex:0 0 auto;padding:7px 12px}
+.pd-tools .pt-plan-bar{margin:0}
+.pd .pt-view-seg button{padding:5px 10px}
+.pd .simple-tile .pt-slot-tag,.pd .simple-tile .pt-map{font-size:10px}
+.pd .simple-feed{gap:2px!important}
+@media(max-width:940px){.pd:has(.pt-map-legend){--head:206px}}
+.pd-title h1,.pd-title small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd .pt-map-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.pd .pt-map-legend>div{display:contents}
+.pd .pt-map-legend .text-button{margin:0;padding:0;font-size:11.5px}
