@@ -53,17 +53,22 @@
     for (let i = 0; i < 42; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const k = ymd(d), out = d.getMonth() !== first.getMonth();
       const list = items[k] || [], show = list.slice(0, 3);
-      cells += `<div class="pd-day${out ? ' out' : ''}${k === today ? ' today' : ''}${k < today ? ' past' : ''}" data-pd-day="${k}">
+      cells += `<div class="pd-day${out ? ' out' : ''}${k === today ? ' today' : ''}${k < today ? ' past' : ''}" data-pd-day="${k}" title="${T('Bu güne post ekle','Add a post for this day')}">
         <span class="pd-num">${d.getDate()}</span><div class="pd-posts">${show.map(x => { const mine = x.a.id === state.acc;
           return `<button class="pd-post" ${mine ? `draggable="true" data-action="s-date" data-id="${esc(x.p.photos[0])}"` : `data-action="pt-cal-open" data-acc="${esc(x.a.id)}" data-id="${esc(x.p.photos[0])}"`} data-plan="${esc(x.p.id)}" style="--c:${S().mark(x.a).c}" title="${esc(S().label(x.a) + ' · ' + (x.p.time || '') + ' · ' + kind(x.p))}">
             <span class="pd-th"${mine ? '' : ` data-th="${esc(x.a.id)}|${esc(x.p.photos[0])}"`}>${mine ? simpleImage(x.p.photos[0]) : face(x.a)}</span><small>${esc(x.p.time || '')}</small></button>`; }).join('')}
           ${list.length > 3 ? `<span class="pd-more">+${list.length - 3}</span>` : ''}</div></div>`;
     }
+    let legend = '';
+    if (all){ const ym = ymd(first).slice(0, 7), cnt = {};
+      Object.keys(items).forEach(k => { if (k.slice(0, 7) === ym) items[k].forEach(x => { cnt[x.a.id] = (cnt[x.a.id] || 0) + 1; }); });
+      const rows = S().summary().rows, others = rows.some(r => r.a.id !== state.acc && cnt[r.a.id]);
+      legend = `<div class="pd-legend">${rows.map(r => `<span><i style="--c:${S().mark(r.a).c}"></i>${esc(S().label(r.a))} · ${cnt[r.a.id] || 0}</span>`).join('')}${others ? '' : `<span class="pd-legend-note">${T('Diğer hesaplarda bu ay planlı post yok.', 'No posts planned on other accounts this month.')}</span>`}</div>`; }
     const seg = S().summary().rows.length > 1 ? `<div class="pd-seg"><button data-action="pt-cal" data-v="one" aria-pressed="${!all}">${T('Bu hesap', 'This account')}</button><button data-action="pt-cal" data-v="all" aria-pressed="${all}">${T('Tüm hesaplar', 'All accounts')}</button></div>` : '';
     return `<section class="pd-cal">
       <header class="pd-calhead"><div class="pd-month"><button data-pd-month="-1" aria-label="${T('Önceki ay', 'Previous month')}">‹</button>
         <h2>${first.toLocaleDateString(loc(), { month: 'long', year: 'numeric' })}</h2><button data-pd-month="1" aria-label="${T('Sonraki ay', 'Next month')}">›</button>
-        ${month ? `<button class="pd-now" data-pd-month="0">${T('Bugün', 'Today')}</button>` : ''}</div>${seg}</header>
+        ${month ? `<button class="pd-now" data-pd-month="0">${T('Bugün', 'Today')}</button>` : ''}</div>${seg}</header>${legend}
       <div class="pd-wd">${wd.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <div class="pd-month-grid">${cells}</div>
     </section>`;
@@ -141,6 +146,18 @@
   document.addEventListener('drop', e => { const day = e.target.closest && e.target.closest('[data-pd-day]'); const id = e.dataTransfer && e.dataTransfer.getData('text/x-pt-plan'); if (!day || !id) return;
     e.preventDefault(); day.classList.remove('over'); const pl = state.plans.find(x => x.id === id); if (pl) plan(pl.photos[0], day.dataset.pdDay); });
 
+  /* clicking a day (not a post on it): pick a photo, then the date sheet opens already set to that day.
+     The day is only remembered for two minutes, so a cancelled pick never moves a later post. */
+  let pending = null;
+  document.addEventListener('click', e => { const day = e.target.closest && e.target.closest('[data-pd-day]'); if (!day || e.target.closest('button')) return;
+    pending = { day: day.dataset.pdDay, at: Date.now() }; const x = document.createElement('button'); x.dataset.action = 'pt-plan-pick'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); });
+  /* the date sheet for a new plan opens on the clicked day */
+  if (typeof simpleDate === 'function'){ const _date = simpleDate;
+    simpleDate = function(id, planId){ const r = _date.apply(this, arguments);
+      if (id == null) return r; const day = pending && Date.now() - pending.at < 120000 ? pending.day : null; pending = null;
+      const isNew = !planId && !state.plans.some(x => x && x.photos && x.photos[0] === id && x.purpose !== 'story');
+      if (day && isNew){ let n = 0; const set = () => { const f = document.querySelector('#simple-date-form [name="day"]'); if (f){ f.value = day; f.dispatchEvent(new Event('change', { bubbles: true })); } else if (n++ < 40) setTimeout(set, 25); }; set(); }
+      return r; }; }
   document.addEventListener('click', e => { const b = e.target.closest('[data-pd-month]'); if (!b) return; const v = Number(b.dataset.pdMonth); month = v ? month + v : 0; render(); });
 
   new MutationObserver(layout).observe(main, { childList: true });
