@@ -23,7 +23,7 @@
   .pt-dk-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer}
   .pt-dk-row:hover{background:rgba(0,0,0,.05)}
   @media(prefers-color-scheme:dark){.pt-dk-row:hover{background:rgba(255,255,255,.06)}}
-  .pt-dk-th{width:44px;aspect-ratio:4/5;border-radius:6px;overflow:hidden;background:#e4e1db center/cover;display:grid;place-items:center;font-weight:700;opacity:.9}
+  .pt-dk-th{width:44px;aspect-ratio:4/5;border-radius:6px;overflow:hidden;background:var(--c,#e4e1db);color:#fff;display:grid;place-items:center;font-weight:700;opacity:.9}
   @media(prefers-color-scheme:dark){.pt-dk-th{background-color:#262626}}
   .pt-dk-th img{width:100%;height:100%;object-fit:cover}
   .pt-dk-tx{min-width:0;display:grid}
@@ -35,7 +35,7 @@
   .pt-dk-empty{padding:28px 12px;opacity:.6;font-size:13px}
   .pt-dk-acc{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
   .pt-dk-acc:hover{background:rgba(0,0,0,.05)}
-  .pt-dk-av{width:32px;height:32px;border-radius:50%;overflow:hidden;background:#e4e1db;display:grid;place-items:center;font-size:12px;font-weight:700;opacity:.9}
+  .pt-dk-av{width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--c,#e4e1db);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;opacity:.9}
   .pt-dk-av img{width:100%;height:100%;object-fit:cover}`;
   document.head.appendChild(css);
 
@@ -73,11 +73,11 @@
     const L = (x, y) => a.state.lang === 'en' ? y : x;
     const kind = p => p.purpose === 'carousel' || (p.photos || []).length > 1 ? 'Carousel' : 'Post';
     const row = r => `<button class="pt-dk-row" data-acc="${esc(r.acc.id)}" data-photo="${esc(r.p.photos[0])}">
-        <span class="pt-dk-th" data-th="${esc(r.acc.id)}|${esc(r.p.photos[0])}">#</span>
+        <span class="pt-dk-th" style="--c:${a.S.mark(r.acc).c}" data-th="${esc(r.acc.id)}|${esc(r.p.photos[0])}">${esc(a.S.mark(r.acc).ch)}</span>
         <span class="pt-dk-tx"><b>${esc(a.S.label(r.acc))}</b><small>${esc(day(a, r.p.date))}${r.p.time ? ' · ' + esc(r.p.time) : ''} · ${kind(r.p)}${r.pl ? ` · <span class="pl"><i style="--c:${esc(r.pl.c)}"></i>${esc(r.pl.name)}</span>` : ''}</small>${r.p.caption ? `<small>${esc(String(r.p.caption).slice(0, 60))}</small>` : ''}</span>
         ${r.st ? `<span class="pt-dk-st" style="--c:${r.st[3]}">${esc(a.W.stName(r.st))}</span>` : ''}</button>`;
     const todays = rows.filter(r => r.today), next = rows.filter(r => !r.today);
-    const accList = accs.map(x => `<button class="pt-dk-acc" data-acc="${esc(x.id)}"><span class="pt-dk-av">${a.S.avatar(x) ? `<img src="${esc(a.S.avatar(x))}" alt="">` : '#'}</span><span class="pt-dk-tx"><b>${esc(a.S.label(x))}${x.id === a.state.acc ? ' ✓' : ''}</b><small>${x.type === 'brand' ? L('Marka', 'Brand') : L('Kişisel', 'Personal')}</small></span></button>`).join('');
+    const accList = accs.map(x => `<button class="pt-dk-acc" data-acc="${esc(x.id)}"><span class="pt-dk-av" style="--c:${a.S.mark(x).c}">${a.S.avatar(x) ? `<img src="${esc(a.S.avatar(x))}" alt="">` : esc(a.S.mark(x).ch)}</span><span class="pt-dk-tx"><b>${esc(a.S.label(x))}${x.id === a.state.acc ? ' ✓' : ''}</b><small>${x.type === 'brand' ? L('Marka', 'Brand') : L('Kişisel', 'Personal')}</small></span></button>`).join('');
     box.innerHTML = `<div class="pt-dk-head"><h2>${L('Tüm hesaplar', 'All accounts')}</h2><p>${L('Planlanan paylaşımların, hesap hesap. Satıra tıkla, telefonda açılsın.', 'Your planned posts, every account. Click a row to open it on the phone.')}</p></div>
       <div class="pt-dk-filter" role="group"><button data-f="all" aria-pressed="${filter === 'all'}">${L('Tümü', 'All')}</button>${accs.map(x => `<button data-f="${esc(x.id)}" aria-pressed="${filter === x.id}">${esc(a.S.label(x))}</button>`).join('')}</div>
       <div class="pt-dk-list">

@@ -4,7 +4,7 @@
    each account has a type (brand / personal) that drives the grid plan; the Brand / Personal buttons set the open account's type. */
 (function(){
   const KEYS = ['photos', 'plans', 'result', 'previousResult', 'simpleOrder', 'simpleUndo', 'hiddenGrid', 'gridRemoved',
-    'storyMedia', 'storyIds', 'igp', 'vibeTarget', 'seriesMain', 'campaign', 'scoreLog', 'simpleRemovedPlan', 'removedPlan', 'before', 'reorder', 'pillars', 'contentMap'];
+    'storyMedia', 'storyIds', 'igp', 'vibeTarget', 'seriesMain', 'campaign', 'scoreLog', 'simpleRemovedPlan', 'removedPlan', 'before', 'reorder', 'pillars', 'contentMap', 'slotPlan'];
   const FRESH = { photos: [], plans: [], result: [], simpleOrder: [] };
   const MAX = 20;
   let busy = false;
@@ -28,6 +28,12 @@
   /* the data of an account: live state for the open one, the put-away copy for the others */
   const dataOf = id => id === state.acc ? state : ((state.spaces || {})[id] || {});
   const label = a => { const d = dataOf(a.id), u = d.igp && d.igp.user; return a.name || u || (a.type === 'brand' ? tr('Marka', 'Brand') : tr('Kişisel', 'Personal')); };
+  /* an account with no photo still has a face: its first letter on its own colour */
+  const MARK = ['#9B7D5E', '#3F4B5D', '#7E8C7B', '#6F5C6E', '#5E7482', '#A0627A', '#8C8578', '#4E5A49'];
+  const mark = a => { let n = 0; for (const c of String(a.id)) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+    const ch = (String(label(a)).match(/[\p{L}\p{N}]/u) || ['#'])[0].toLocaleUpperCase(state.lang === 'en' ? 'en' : 'tr');
+    return { ch, c: MARK[n % MARK.length] }; };
+  const markHtml = a => { const m = mark(a); return `<span class="pt-acc-mark" style="--c:${m.c}" aria-hidden="true">${esc(m.ch)}</span>`; };
   const avatar = a => { const d = dataOf(a.id); return d.igp && d.igp.avatar || ''; };
 
   async function to(id){
@@ -74,7 +80,7 @@
   }
 
   /* ---------- screens ---------- */
-  const ph = (src, cls) => src ? `<img src="${esc(src)}" alt="">` : `<span class="pt-acc-ph${cls ? ' ' + cls : ''}" aria-hidden="true">#</span>`;
+  const face = a => avatar(a) ? `<img src="${esc(avatar(a))}" alt="">` : markHtml(a);
   const day = s => { const [y, m, d] = String(s).split('-').map(Number); const dt = new Date(y, m - 1, d);
     return dt.toLocaleDateString(state.lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' }); };
   const stat = t => { const W = window.PTWork; if (!W) return ''; const d = dataOf(t.a.id), ph = (d.photos || []).find(x => x && x.id === t.p.photos[0]); return W.stName(W.statusOf(ph || { id: t.p.photos[0] }, d)); };
@@ -82,12 +88,12 @@
   function list(){
     const { rows, todays } = summary();
     const today = todays.length ? `<div class="pt-acc-sec">${tr('Bugün paylaşılacaklar', 'Posting today')}</div>
-      <div class="pt-acc-today">${todays.map(t => `<button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(t.a.id)}"><span class="pt-acc-av">${ph(avatar(t.a))}</span>
+      <div class="pt-acc-today">${todays.map(t => `<button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(t.a.id)}"><span class="pt-acc-av">${face(t.a)}</span>
         <span class="pt-acc-txt"><b>${esc(label(t.a))}</b><small>${esc(t.p.time || '')} · ${kind(t.p)} · ${esc(stat(t))}${t.p.caption ? ' · ' + esc(String(t.p.caption).slice(0, 40)) : ''}</small></span></button>`).join('')}</div>` : '';
     const acc = rows.map(r => { const on = r.a.id === state.acc;
       const sub = [r.n ? tr(`${r.n} kare`, `${r.n} photos`) : tr('Boş', 'Empty'), r.next ? tr(`sıradaki ${day(r.next.date)}`, `next ${day(r.next.date)}`) : tr('plan yok', 'nothing planned'), r.week ? tr(`bu hafta ${r.week}`, `${r.week} this week`) : ''].filter(Boolean).join(' · ');
       return `<div class="pt-acc-item${on ? ' on' : ''}"><button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(r.a.id)}" aria-current="${on}">
-        <span class="pt-acc-av">${ph(avatar(r.a))}</span><span class="pt-acc-txt"><b>${esc(label(r.a))}</b><small>${r.a.type === 'brand' ? tr('Marka', 'Brand') : tr('Kişisel', 'Personal')} · ${sub}</small></span>
+        <span class="pt-acc-av">${face(r.a)}</span><span class="pt-acc-txt"><b>${esc(label(r.a))}</b><small>${r.a.type === 'brand' ? tr('Marka', 'Brand') : tr('Kişisel', 'Personal')} · ${sub}</small></span>
         ${on ? '<span class="pt-acc-check" aria-label="' + tr('Açık hesap', 'Open account') + '">✓</span>' : ''}</button>
         <button class="icon-button pt-acc-more" data-action="pt-acc-edit" data-id="${esc(r.a.id)}" aria-label="${tr('Hesabı düzenle', 'Edit account')}">⋯</button></div>`; }).join('');
     modal(tr('hesaplar.', 'accounts.'), `<div class="pt-acc">${today}<div class="pt-acc-sec">${tr('Hesapların', 'Your accounts')} · ${rows.length}</div>${acc}
@@ -115,8 +121,43 @@
   /* the username at the top of the grid opens the accounts, as on Instagram */
   const chevron = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if (typeof simpleGrid === 'function'){ const _g = simpleGrid;
-    simpleGrid = function(){ const h = _g.apply(this, arguments); const a = current(); if (!a) return h;
+    simpleGrid = function(){ let h = _g.apply(this, arguments); const a = current(); if (!a) return h;
+      if (!avatar(a)) h = h.replace(/(<button class="pt-ig-avatar"[^>]*>)<span class="pt-ig-ph"[^>]*>#<\/span>/, (m, o) => o + markHtml(a));
       return h.replace(/<div class="simple-profile"><div><strong>[^<]*<\/strong>/, `<div class="simple-profile"><div><button class="pt-acc-title" data-action="pt-acc-open" aria-label="${tr('Hesapları aç', 'Open accounts')}"><strong>${esc(label(a))}</strong>${chevron}${all().length > 1 ? `<i>${all().length}</i>` : ''}</button>`); }; }
+
+  /* calendar: this account, or every account's next two weeks day by day */
+  if (typeof simpleCalendar === 'function'){ const _c = simpleCalendar;
+    simpleCalendar = function(){ const all = state.calAll === true && accounts().length > 1;
+      const seg = accounts().length > 1 ? `<div class="pt-plan-seg pt-cal-seg" role="group" aria-label="${tr('Takvim', 'Calendar')}"><button type="button" class="${all ? '' : 'on'}" data-action="pt-cal" data-v="one" aria-pressed="${!all}">${tr('Bu hesap', 'This account')}</button><button type="button" class="${all ? 'on' : ''}" data-action="pt-cal" data-v="all" aria-pressed="${all}">${tr('Tüm hesaplar', 'All accounts')}</button></div>` : '';
+      if (!all){ const h = _c.apply(this, arguments); const i = h.indexOf('</div>'); return i >= 0 ? h.slice(0, i + 6) + seg + h.slice(i + 6) : seg + h; }
+      return `<div class="simple-title"><h1>${tr('takvimin.', 'your calendar.')}</h1><p>${tr('Tüm hesapların önümüzdeki iki haftası.', 'Every account, the next two weeks.')}</p></div>${seg}${calAll()}`; }; }
+  function calAll(){
+    const W = window.PTWork, days = [], now = new Date();
+    for (let i = 0; i < 14; i++){ const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); days.push(localDate(d)); }
+    const rows = []; all().forEach(a => { const d = dataOf(a.id);
+      (d.plans || []).forEach(p => { if (p && p.date && days.includes(p.date)) rows.push({ a, d, p }); }); });
+    rows.sort((x, y) => (x.p.date + (x.p.time || '')).localeCompare(y.p.date + (y.p.time || '')));
+    if (!rows.length) return `<p class="simple-hint pt-cal-empty">${tr('İki hafta içinde hiçbir hesapta plan yok.', 'Nothing planned on any account in the next two weeks.')}</p>`;
+    const head = s => { const [y, m, dd] = s.split('-').map(Number); const dt = new Date(y, m - 1, dd);
+      const rel = s === days[0] ? tr('Bugün', 'Today') : s === days[1] ? tr('Yarın', 'Tomorrow') : '';
+      return (rel ? rel + ' · ' : '') + dt.toLocaleDateString(state.lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); };
+    let out = '', last = '';
+    rows.forEach(r => { if (r.p.date !== last){ if (last) out += '</div>'; last = r.p.date; out += `<div class="pt-cal-day"><h3>${esc(head(r.p.date))}</h3>`; }
+      const ph = (r.d.photos || []).find(x => x && x.id === r.p.photos[0]) || { id: r.p.photos[0] };
+      const st = W ? W.statusOf(ph, r.d) : null;
+      out += `<button class="pt-cal-row" data-action="pt-cal-open" data-acc="${esc(r.a.id)}" data-id="${esc(r.p.photos[0])}" data-plan="${esc(r.p.id)}">
+        <span class="pt-cal-th" data-th="${esc(r.a.id)}|${esc(r.p.photos[0])}">${face(r.a)}</span>
+        <span class="pt-acc-txt"><b>${esc(label(r.a))}</b><small>${esc(r.p.time || '')} · ${kind(r.p)}${r.p.caption ? ' · ' + esc(String(r.p.caption).slice(0, 40)) : ''}</small></span>
+        ${st ? `<span class="pt-cal-st" style="--c:${st[3]}">${esc(W.stName(st))}</span>` : ''}</button>`; });
+    setTimeout(thumbs, 0);
+    return `<div class="pt-cal-all">${out}</div></div>`;
+  }
+  /* the open account's photos are in memory; the others come from the device database by reference */
+  async function thumbs(){ for (const el of document.querySelectorAll('.pt-cal-th[data-th]')){ const [aid, pid] = el.dataset.th.split('|'); el.removeAttribute('data-th');
+      const p = (dataOf(aid).photos || []).find(x => x && x.id === pid); if (!p || !p.src) continue; let src = '';
+      if (/^data:|^blob:|^assets\//.test(p.src)) src = p.src; else if (/^idb:/.test(p.src) && window.PTStore){ try { const v = await PTStore.get(p.src.slice(4)); if (typeof v === 'string') src = v; } catch(_) {} }
+      if (src && el.isConnected){ el.innerHTML = ''; const im = new Image(); im.alt = ''; im.src = src; el.appendChild(im); } } }
+  const accounts = () => all();
 
   /* catch the account-type buttons first (plan bar and settings): they set the open account's type, never move data */
   document.addEventListener('click', e => {
@@ -127,7 +168,10 @@
   }, true);
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-acc-type]'); if (t){ t.parentElement.querySelectorAll('[data-acc-type]').forEach(x => x.setAttribute('aria-pressed', String(x === t))); return; }
-    const b = e.target.closest('[data-action^="pt-acc-"]'); if (!b) return; const a = b.dataset.action, id = b.dataset.id;
+    const b = e.target.closest('[data-action^="pt-acc-"], [data-action="pt-cal"], [data-action="pt-cal-open"]'); if (!b) return; const a = b.dataset.action, id = b.dataset.id;
+    if (a === 'pt-cal'){ state.calAll = b.dataset.v === 'all'; try { save(); } catch(_) {} render(); return; }
+    if (a === 'pt-cal-open'){ if (id !== undefined && b.dataset.acc !== state.acc) await to(b.dataset.acc);
+      if (typeof simpleDate === 'function') simpleDate(b.dataset.id, b.dataset.plan); return; }
     if (a === 'pt-acc-open') list();
     if (a === 'pt-acc-go'){ if (id === state.acc){ closeModal(); return; } await to(id); }
     if (a === 'pt-acc-new') form(null);
@@ -148,5 +192,5 @@
   ensure();
   /* the first screen was drawn before this file loaded: draw it again so the account title shows at once */
   if (document.querySelector('.simple-profile')) { try { render(); } catch(_) {} }
-  window.PTSpaces = { to, add, remove, setType, list: all, current, summary, label, avatar, dataOf, KEYS };
+  window.PTSpaces = { to, add, remove, setType, list: all, current, summary, label, avatar, dataOf, mark, KEYS };
 })();

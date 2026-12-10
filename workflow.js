@@ -30,14 +30,17 @@
   }
   const pillarOf = p => p && p.pillar ? pillars().find(x => x.id === p.pillar) : null;
   const mapOn = () => state.contentMap === true;
+  const view = () => mapOn() ? 'pillar' : state.slotPlan === false ? 'clean' : 'plan';
   const persist = () => { try { save(); } catch(_) {} };
 
   /* ---------- grid: Content Map switch in the plan bar, colours on the tiles, legend under the grid ---------- */
   const _grid = simpleGrid;
   simpleGrid = function(){
     let h = _grid.apply(this, arguments);
-    const sw = `<label class="pt-plan-switch pt-map-switch"><input type="checkbox" data-map-toggle ${mapOn() ? 'checked' : ''}><span>Content Map</span></label>`;
-    h = h.replace(/(<label class="pt-plan-switch">[\s\S]*?<\/label>)/, '$1' + sw);
+    /* one control for how the grid looks: Clean (as on Instagram) · Plan (what goes where) · Pillar (Content Map) */
+    const v = view(), seg = (k, l) => `<button type="button" class="${v === k ? 'on' : ''}" data-action="pt-view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`;
+    const bar = `<div class="pt-plan-bar pt-view"><div class="pt-plan-seg pt-view-seg" role="group" aria-label="${T('Grid görünümü', 'Grid view')}">${seg('clean', T('Temiz', 'Clean'))}${seg('plan', T('Plan', 'Plan'))}${seg('pillar', 'Pillar')}</div></div>`;
+    h = h.replace(/<div class="pt-plan-bar">[\s\S]*?<\/label><\/div>/, bar);
     if (!mapOn()) return h;
     h = h.replace('<div class="simple-feed">', '<div class="simple-feed pt-mapon">');
     h = h.replace(/<button class="simple-tile" data-action="s-photo" data-id="([^"]*)">/g, (m, id) => {
@@ -82,7 +85,8 @@
       <div class="actions"><button class="pill solid" type="submit">${T('Kaydet', 'Save')}</button>${back ? action('pt-pl-back', T('Geri', 'Back'), 'pill') : ''}</div></form>`);
   }
 
-  document.addEventListener('change', e => { if (e.target.matches('[data-map-toggle]')){ state.contentMap = e.target.checked; persist(); render(); } });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-action="pt-view"]'); if (!b) return;
+    const v = b.dataset.v; state.contentMap = v === 'pillar'; state.slotPlan = v === 'plan'; persist(); render(); });
   document.addEventListener('click', e => {
     const c = e.target.closest('[data-pl-color]'); if (c){ c.parentElement.querySelectorAll('[data-pl-color]').forEach(x => x.setAttribute('aria-pressed', String(x === c))); return; }
     const b = e.target.closest('[data-action]'); if (!b) return; const a = b.dataset.action;
