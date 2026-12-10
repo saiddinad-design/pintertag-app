@@ -796,6 +796,9 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pd-legend .pd-legend-note{opacity:.75}
 
 /* symmetric halves: the grid is centred in its half, as big as the height allows */
-.pd{--gw:clamp(300px,min(calc((100dvh - 150px) * .5625 + 10px),calc((100vw - 232px) / 2 - 64px)),640px)}
-@media(max-width:940px){.pd{--gw:clamp(260px,min(calc((100dvh - 150px) * .5625 + 10px),calc((100vw - 64px) / 2 - 48px)),520px)}}
+/* the grid fills its half (small margins); a tall grid scrolls inside its own column */
+.pd{--gw:clamp(300px,calc((100vw - 232px) / 2 - 40px),820px)}
+@media(max-width:1100px){.pd{--gw:clamp(280px,calc((100vw - 200px) / 2 - 36px),820px)}}
+@media(max-width:940px){.pd{--gw:clamp(260px,calc((100vw - 64px) / 2 - 32px),820px)}}
+.pd-grid{padding-left:20px!important;padding-right:20px!important}
 .pd-grid{display:flex;flex-direction:column;align-items:center}
