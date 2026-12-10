@@ -1,35 +1,151 @@
-/* two accounts in one app: "Marka" and "Kişisel" each keep their own grid, profile, order and plans.
-   switching puts the current account away in state.spaces and brings the other one back.
-   photos stay in the device database; only short references are kept for the account that is put away. */
+/* accounts: as many Instagram accounts as you manage, each with its own grid, profile, order and plans.
+   the open account lives in state; the others are put away in state.spaces[id] (photos as short references only).
+   the two original spaces keep their ids ('brand', 'personal'), so data saved before accounts existed opens as two accounts.
+   each account has a type (brand / personal) that drives the grid plan; the Brand / Personal buttons set the open account's type. */
 (function(){
   const KEYS = ['photos', 'plans', 'result', 'previousResult', 'simpleOrder', 'simpleUndo', 'hiddenGrid', 'gridRemoved',
     'storyMedia', 'storyIds', 'igp', 'vibeTarget', 'seriesMain', 'campaign', 'scoreLog', 'simpleRemovedPlan', 'removedPlan', 'before', 'reorder'];
   const FRESH = { photos: [], plans: [], result: [], simpleOrder: [] };
-  const cur = () => state.mode === 'brand' ? 'brand' : 'personal';
+  const MAX = 20;
   let busy = false;
-  async function to(m){
-    m = m === 'brand' ? 'brand' : 'personal'; if (busy || m === cur()) return; busy = true;
+  const typeOf = v => v === 'brand' ? 'brand' : 'personal';
+  const uid = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const tr = (a, b) => (typeof T === 'function' ? T(a, b) : b);
+
+  /* first run (or data from before accounts): the open space and the put-away one become two accounts. nothing is moved. */
+  function ensure(){
+    const list = Array.isArray(state.accounts) ? state.accounts.filter(a => a && a.id) : [];
+    if (list.length && list.some(a => a.id === state.acc)){ state.accounts = list; return; }
+    const cur = typeOf(state.mode);
+    if (list.length){ state.accounts = list; if (!list.some(a => a.id === cur)) list.unshift({ id: cur, name: '', type: cur }); state.acc = cur; return; }
+    const user = id => ((id === cur ? state.igp : state.spaces && state.spaces[id] && state.spaces[id].igp) || {}).user || '';
+    state.accounts = ['brand', 'personal'].map(id => ({ id, name: user(id), type: id }));
+    state.acc = cur;
+  }
+  const all = () => (ensure(), state.accounts);
+  const find = id => all().find(a => a.id === id);
+  const current = () => find(state.acc);
+  /* the data of an account: live state for the open one, the put-away copy for the others */
+  const dataOf = id => id === state.acc ? state : ((state.spaces || {})[id] || {});
+  const label = a => { const d = dataOf(a.id), u = d.igp && d.igp.user; return a.name || u || (a.type === 'brand' ? tr('Marka', 'Brand') : tr('Kişisel', 'Personal')); };
+  const avatar = a => { const d = dataOf(a.id); return d.igp && d.igp.avatar || ''; };
+
+  async function to(id){
+    ensure(); const next = find(id); if (busy || !next || id === state.acc) return; busy = true;
     try {
       state.spaces = state.spaces || {};
       const away = {}; KEYS.forEach(k => { if (state[k] !== undefined) away[k] = state[k]; });
-      state.spaces[cur()] = away;
-      const next = state.spaces[m] || FRESH; delete state.spaces[m];
-      KEYS.forEach(k => { if (next[k] !== undefined) state[k] = JSON.parse(JSON.stringify(next[k])); else delete state[k]; });
+      state.spaces[state.acc] = away;
+      const data = state.spaces[id] || FRESH; delete state.spaces[id];
+      KEYS.forEach(k => { if (data[k] !== undefined) state[k] = JSON.parse(JSON.stringify(data[k])); else delete state[k]; });
       Object.keys(FRESH).forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
-      state.mode = m;
+      state.acc = id; state.mode = typeOf(next.type);
       if (window.PTStore) await PTStore.hydrate(state);
       try { save(); } catch(_) {}
-      if (typeof closeModal === 'function' && document.getElementById('modal')?.open && !document.querySelector('.settings-content')) closeModal();
+      if (typeof closeModal === 'function' && document.getElementById('modal')?.open) closeModal();
       render();
-      if (document.querySelector('.settings-content') && typeof simpleSettings === 'function') simpleSettings();
-      toast(m === 'brand' ? T('Marka hesabı açıldı.','Brand account.') : T('Kişisel hesap açıldı.','Personal account.'));
+      toast(tr(`${label(next)} açıldı.`, `Switched to ${label(next)}.`));
     } finally { busy = false; }
   }
-  /* catch the account buttons first (plan bar and settings) so the switch always moves the grid with it */
+  async function add(name, type){
+    ensure(); if (all().length >= MAX){ toast(tr(`En fazla ${MAX} hesap.`, `Up to ${MAX} accounts.`)); return; }
+    const a = { id: uid(), name: String(name || '').trim().slice(0, 30), type: typeOf(type) };
+    state.accounts.push(a); try { save(); } catch(_) {}
+    await to(a.id);
+  }
+  function setType(v){ const a = current(); if (!a) return; a.type = typeOf(v); state.mode = a.type; try { save(); } catch(_) {} }
+  async function remove(id){
+    ensure(); if (all().length < 2) return false;
+    if (id === state.acc){ const other = all().find(a => a.id !== id); await to(other.id); }
+    if (state.spaces) delete state.spaces[id];
+    state.accounts = all().filter(a => a.id !== id);
+    try { save(); } catch(_) {} return true;
+  }
+
+  /* what each account has coming: today's posts, the next date, this week's count */
+  function plansOf(id){ return (dataOf(id).plans || []).filter(p => p && p.date); }
+  function summary(){
+    const today = localDate(new Date()), wk = localDate(new Date(Date.now() + 6 * 864e5));
+    const rows = all().map(a => { const ps = plansOf(a.id).filter(p => p.date >= today).sort((x, y) => (x.date + (x.time || '')).localeCompare(y.date + (y.time || '')));
+      const d = dataOf(a.id), n = (d.simpleOrder && d.simpleOrder.length) || (d.photos || []).length;
+      return { a, n, next: ps[0], week: ps.filter(p => p.date <= wk).length, today: ps.filter(p => p.date === today) }; });
+    const todays = rows.flatMap(r => r.today.map(p => ({ a: r.a, p }))).sort((x, y) => String(x.p.time || '').localeCompare(String(y.p.time || '')));
+    return { rows, todays };
+  }
+
+  /* ---------- screens ---------- */
+  const ph = (src, cls) => src ? `<img src="${esc(src)}" alt="">` : `<span class="pt-acc-ph${cls ? ' ' + cls : ''}" aria-hidden="true">#</span>`;
+  const day = s => { const [y, m, d] = String(s).split('-').map(Number); const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString(state.lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' }); };
+  const kind = p => p.purpose === 'story' ? 'Story' : p.purpose === 'carousel' ? 'Carousel' : 'Post';
+  function list(){
+    const { rows, todays } = summary();
+    const today = todays.length ? `<div class="pt-acc-sec">${tr('Bugün paylaşılacaklar', 'Posting today')}</div>
+      <div class="pt-acc-today">${todays.map(t => `<button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(t.a.id)}"><span class="pt-acc-av">${ph(avatar(t.a))}</span>
+        <span class="pt-acc-txt"><b>${esc(label(t.a))}</b><small>${esc(t.p.time || '')} · ${kind(t.p)}${t.p.caption ? ' · ' + esc(String(t.p.caption).slice(0, 40)) : ''}</small></span></button>`).join('')}</div>` : '';
+    const acc = rows.map(r => { const on = r.a.id === state.acc;
+      const sub = [r.n ? tr(`${r.n} kare`, `${r.n} photos`) : tr('Boş', 'Empty'), r.next ? tr(`sıradaki ${day(r.next.date)}`, `next ${day(r.next.date)}`) : tr('plan yok', 'nothing planned'), r.week ? tr(`bu hafta ${r.week}`, `${r.week} this week`) : ''].filter(Boolean).join(' · ');
+      return `<div class="pt-acc-item${on ? ' on' : ''}"><button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(r.a.id)}" aria-current="${on}">
+        <span class="pt-acc-av">${ph(avatar(r.a))}</span><span class="pt-acc-txt"><b>${esc(label(r.a))}</b><small>${r.a.type === 'brand' ? tr('Marka', 'Brand') : tr('Kişisel', 'Personal')} · ${sub}</small></span>
+        ${on ? '<span class="pt-acc-check" aria-label="' + tr('Açık hesap', 'Open account') + '">✓</span>' : ''}</button>
+        <button class="icon-button pt-acc-more" data-action="pt-acc-edit" data-id="${esc(r.a.id)}" aria-label="${tr('Hesabı düzenle', 'Edit account')}">⋯</button></div>`; }).join('');
+    modal(tr('hesaplar.', 'accounts.'), `<div class="pt-acc">${today}<div class="pt-acc-sec">${tr('Hesapların', 'Your accounts')} · ${rows.length}</div>${acc}
+      ${all().length < MAX ? action('pt-acc-new', '＋ ' + tr('Hesap ekle', 'Add account'), 'pill wide pt-acc-add') : ''}
+      <p class="small muted">${tr('Her hesabın kendi grid’i, profili ve planı var. Instagram’a bağlanmaz, otomatik paylaşmaz.', 'Each account keeps its own grid, profile and plans. Pintertag doesn’t connect to Instagram or post on its own.')}</p></div>`);
+  }
+  const seg = (t) => `<div class="preference-segment pt-acc-type" role="group" aria-label="${tr('Hesap türü', 'Account type')}">
+    <button type="button" data-acc-type="brand" aria-pressed="${t === 'brand'}">${tr('Marka', 'Brand')}</button><button type="button" data-acc-type="personal" aria-pressed="${t !== 'brand'}">${tr('Kişisel', 'Personal')}</button></div>`;
+  function form(a){
+    const isNew = !a, t = a ? a.type : 'brand';
+    modal(isNew ? tr('yeni hesap.', 'new account.') : tr('hesap.', 'account.'), `<form id="pt-acc-form" class="pt-acc-form" data-id="${a ? esc(a.id) : ''}">
+      <label class="control-label" for="pt-acc-name">${tr('Hesap adı', 'Account name')}</label>
+      <input id="pt-acc-name" class="field" maxlength="30" required autocapitalize="off" autocorrect="off" spellcheck="false" value="${a ? esc(a.name || label(a)) : ''}" placeholder="${tr('örn. markanın kullanıcı adı', 'e.g. the brand’s username')}">
+      <div class="control-label">${tr('Hesap türü', 'Account type')}</div>${seg(t)}
+      <p class="small muted">${tr('Tür, grid önerisini belirler: marka için ürün ve detay, kişisel için portre ve an.', 'The type sets the grid plan: product and detail for brands, portrait and moments for personal.')}</p>
+      <div class="actions"><button class="pill solid" type="submit">${isNew ? tr('Hesabı ekle', 'Add account') : tr('Kaydet', 'Save')}</button>${action('pt-acc-open', tr('Geri', 'Back'), 'pill')}</div>
+      ${!isNew && all().length > 1 ? action('pt-acc-del', tr('Bu hesabı sil', 'Delete this account'), 'text-button wide pt-acc-delbtn', `data-id="${esc(a.id)}" type="button"`) : ''}</form>`);
+  }
+  function confirmDel(a){
+    const d = dataOf(a.id), n = (d.photos || []).length, p = (d.plans || []).length;
+    modal(tr('hesap silinsin mi?', 'delete account?'), `<p><b>${esc(label(a))}</b> ${tr(`ve içindeki ${n} fotoğraf ile ${p} plan bu uygulamadan silinir. Geri alınamaz.`, `and its ${n} photos and ${p} plans are removed from this app. This can’t be undone.`)}</p>
+      <div class="actions">${action('pt-acc-del-yes', tr('Sil', 'Delete'), 'pill solid', `data-id="${esc(a.id)}"`)}${action('pt-acc-edit', tr('Vazgeç', 'Cancel'), 'pill', `data-id="${esc(a.id)}"`)}</div>`);
+  }
+
+  /* the username at the top of the grid opens the accounts, as on Instagram */
+  const chevron = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (typeof simpleGrid === 'function'){ const _g = simpleGrid;
+    simpleGrid = function(){ const h = _g.apply(this, arguments); const a = current(); if (!a) return h;
+      return h.replace(/<div class="simple-profile"><div><strong>[^<]*<\/strong>/, `<div class="simple-profile"><div><button class="pt-acc-title" data-action="pt-acc-open" aria-label="${tr('Hesapları aç', 'Open accounts')}"><strong>${esc(label(a))}</strong>${chevron}${all().length > 1 ? `<i>${all().length}</i>` : ''}</button>`); }; }
+
+  /* catch the account-type buttons first (plan bar and settings): they set the open account's type, never move data */
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-action="pt-plan-mode"], [data-action="s-mode-choice"]'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
-    to(b.dataset.v || b.dataset.value);
+    setType(b.dataset.v || b.dataset.value); render();
+    if (document.querySelector('.settings-content') && typeof simpleSettings === 'function') simpleSettings();
   }, true);
-  window.PTSpaces = { to, KEYS };
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('[data-acc-type]'); if (t){ t.parentElement.querySelectorAll('[data-acc-type]').forEach(x => x.setAttribute('aria-pressed', String(x === t))); return; }
+    const b = e.target.closest('[data-action^="pt-acc-"]'); if (!b) return; const a = b.dataset.action, id = b.dataset.id;
+    if (a === 'pt-acc-open') list();
+    if (a === 'pt-acc-go'){ if (id === state.acc){ closeModal(); return; } await to(id); }
+    if (a === 'pt-acc-new') form(null);
+    if (a === 'pt-acc-edit'){ const x = find(id); if (x) form(x); }
+    if (a === 'pt-acc-del'){ const x = find(id); if (x) confirmDel(x); }
+    if (a === 'pt-acc-del-yes'){ const x = find(id); if (!x) return; const nm = label(x); if (await remove(id)){ render(); list(); toast(tr(`${nm} silindi.`, `${nm} deleted.`)); } }
+  });
+  document.addEventListener('submit', async e => {
+    if (e.target.id !== 'pt-acc-form') return; e.preventDefault();
+    const f = e.target, name = f.querySelector('#pt-acc-name').value.trim(), type = (f.querySelector('[data-acc-type][aria-pressed="true"]') || {}).dataset?.accType || 'brand';
+    if (!name) return;
+    if (!f.dataset.id){ closeModal(); await add(name, type); return; }
+    const x = find(f.dataset.id); if (!x) return; x.name = name.slice(0, 30); x.type = typeOf(type);
+    if (x.id === state.acc) state.mode = x.type;
+    try { save(); } catch(_) {} render(); list();
+  });
+
+  ensure();
+  /* the first screen was drawn before this file loaded: draw it again so the account title shows at once */
+  if (document.querySelector('.simple-profile')) { try { render(); } catch(_) {} }
+  window.PTSpaces = { to, add, remove, setType, list: all, current, summary, KEYS };
 })();

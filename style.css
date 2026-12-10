@@ -619,3 +619,31 @@ body.dark .pt-booth-stage>*{background:#222}
 
 /* native app / home-screen app: keep content clear of the status bar */
 .simple-app{padding-top:calc(22px + env(safe-area-inset-top,0px))}
+
+/* accounts (spaces.js) */
+.pt-acc-title{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;max-width:100%}
+.pt-acc-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-acc-title svg{flex:none;width:14px;height:14px}
+.pt-acc-title i{font-style:normal;font-size:11px;font-weight:600;min-width:18px;height:18px;border-radius:9px;background:var(--line,#e6e4df);color:inherit;display:inline-grid;place-items:center;padding:0 5px}
+.pt-acc{display:grid;gap:4px}
+.pt-acc-sec{font-size:12px;font-weight:600;opacity:.6;margin:12px 0 4px}
+.pt-acc-sec:first-child{margin-top:0}
+.pt-acc-item{display:flex;align-items:center;gap:4px;border-radius:14px}
+.pt-acc-item.on{background:rgba(0,0,0,.04)}
+body.dark .pt-acc-item.on{background:rgba(255,255,255,.06)}
+.pt-acc-row{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:14px;min-height:60px}
+.pt-acc-av{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none;border:1px solid rgba(0,0,0,.12);display:grid;place-items:center;background:#f2f1ee}
+body.dark .pt-acc-av{background:#262626;border-color:rgba(255,255,255,.14)}
+.pt-acc-av img{width:100%;height:100%;object-fit:cover}
+.pt-acc-ph{font-weight:600;opacity:.45;font-size:18px}
+.pt-acc-txt{display:grid;min-width:0}
+.pt-acc-txt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-acc-txt small{opacity:.6;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-acc-check{margin-left:auto;font-weight:700}
+.pt-acc-more{flex:none;font-size:20px;line-height:1}
+.pt-acc-today .pt-acc-row{min-height:52px}
+.pt-acc-today .pt-acc-av{width:38px;height:38px}
+.pt-acc-add{margin-top:10px}
+.pt-acc-form{display:grid;gap:8px}
+.pt-acc-type{justify-self:start}
+.pt-acc-delbtn{color:#b3261e;margin-top:6px}
