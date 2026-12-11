@@ -127,7 +127,26 @@
   const G_ICON = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
   const A_ICON = '<svg viewBox="0 0 384 512" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>';
   function oauthRow(p){ if (!p || (!p.google && !p.apple)) return '';
-    return `<div class="cl-oauth">${p.apple ? `<button type="button" class="cl-oa cl-oa-apple" data-action="cl-oauth" data-p="apple">${A_ICON}<span>${tr('Apple ile devam et', 'Continue with Apple')}</span></button>` : ''}${p.google ? `<button type="button" class="cl-oa" data-action="cl-oauth" data-p="google">${G_ICON}<span>${tr('Google ile devam et', 'Continue with Google')}</span></button>` : ''}</div><div class="cl-or"><span>${tr('ya da e-postayla', 'or with email')}</span></div>`; }
+    return `<div class="cl-oauth">${p.apple ? `<button type="button" class="cl-oa cl-oa-apple" data-action="cl-oauth" data-p="apple">${A_ICON}<span>${tr('Apple ile devam et', 'Continue with Apple')}</span></button>` : ''}${p.google ? '<div class="cl-gsi" data-gsi></div>' : ''}</div><div class="cl-or"><span>${tr('ya da e-postayla', 'or with email')}</span></div>`; }
+  /* Google's own button: signs in with an ID token, so no client secret is ever needed */
+  const GOOGLE_CID = '1002169797202-crircll26ag7ilbu5scs4h4fjle2umrc.apps.googleusercontent.com';
+  let gsiP = null, rawNonce = '';
+  const gsiLib = () => gsiP || (gsiP = new Promise((res, rej) => { if (window.google && google.accounts && google.accounts.id) return res();
+    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = res; sc.onerror = () => { gsiP = null; rej(new Error('gsi')); }; document.head.appendChild(sc); }));
+  async function mountGsi(){ const slots = [...document.querySelectorAll('[data-gsi]:not([data-done])')]; if (!slots.length) return;
+    try { await gsiLib();
+      rawNonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce)); const hashed = Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
+      google.accounts.id.initialize({ client_id: GOOGLE_CID, nonce: hashed, ux_mode: 'popup', itp_support: true, use_fedcm_for_button: true,
+        callback: async r => { try { await client(); setMeta({ consent: Date.now(), welcomed: 1 });
+          const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: r.credential, nonce: rawNonce }); if (error) throw error;
+          document.querySelectorAll('.pt-welcome').forEach(x => x.remove()); closeModal(); say(tr('Google ile giriş yapıldı.', 'Signed in with Google.'));
+        } catch (err) { say(tr('Google ile olmadı, e-postayla dene.', 'Google sign-in didn’t work; try email.')); } } });
+      slots.forEach(el => { el.dataset.done = '1'; const w = Math.min(400, Math.max(200, Math.round(el.getBoundingClientRect().width || 320)));
+        google.accounts.id.renderButton(el, { type: 'standard', theme: document.body.classList.contains('dark') ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: w, locale: state.lang === 'tr' ? 'tr' : 'en' }); });
+    } catch(_) { slots.forEach(el => el.remove()); } }
+  new MutationObserver(() => { if (document.querySelector('[data-gsi]:not([data-done])')) mountGsi(); }).observe(document.body, { childList: true, subtree: true });
+
   async function oauth(p){ await client(); setMeta({ consent: Date.now(), welcomed: 1 });
     const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; }
 
@@ -136,7 +155,7 @@
     const w = document.createElement('div'); w.className = 'pt-welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Pintertag');
     const paintW = p => { w.innerHTML = `<div class="pt-w-in"><img class="pt-w-logo" src="assets/logo.png" alt="" width="44" height="50"><div class="pt-w-brand">pintertag</div>
       <h1>${tr('Feed’inin sanat yönetmeni.', 'Your feed’s art director.')}</h1><p>${tr('Sonraki 9 postunu planla, her hesabı tek yerden yönet.', 'Plan your next 9 posts. Run every account from one place.')}</p>
-      <div class="pt-w-act">${p && p.apple ? `<button class="cl-oa cl-oa-apple" data-action="cl-w-oauth" data-p="apple">${A_ICON}<span>${tr('Apple ile devam et', 'Continue with Apple')}</span></button>` : ''}${p && p.google ? `<button class="cl-oa" data-action="cl-w-oauth" data-p="google">${G_ICON}<span>${tr('Google ile devam et', 'Continue with Google')}</span></button>` : ''}
+      <div class="pt-w-act">${p && p.apple ? `<button class="cl-oa cl-oa-apple" data-action="cl-w-oauth" data-p="apple">${A_ICON}<span>${tr('Apple ile devam et', 'Continue with Apple')}</span></button>` : ''}${p && p.google ? '<div class="cl-gsi" data-gsi></div>' : ''}
         <button class="${p && (p.google || p.apple) ? 'cl-oa cl-oa-mail' : 'pill solid wide'}" data-action="cl-w-mail">${tr('E-postayla devam et', 'Continue with email')}</button>
         <button class="pt-w-skip" data-action="cl-w-skip">${tr('Hesapsız dene', 'Try without an account')}</button></div>
       <small>${p && (p.google || p.apple) ? tr('Devam edersen planının AB’deki (İrlanda) sunucuda yedeklenmesine rıza vermiş ve ', 'By continuing you agree that your plan is backed up on a server in the EU (Ireland) and accept the ') : tr('Hesap açarsan ', 'If you sign up you accept the ')}<button class="cl-link" data-action="m-legal" data-doc="terms">${tr('Kullanım Koşulları', 'Terms')}</button>${tr('’nı kabul etmiş olursun.', '.')}</small></div>`; };

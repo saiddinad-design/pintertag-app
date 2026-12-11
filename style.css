@@ -930,3 +930,4 @@ body.dark .cl-oa{border-color:#333}body.dark .cl-oa-apple{background:#fff;color:
 .cl-oa-mail{background:var(--soft,#f2f2f2);border-color:transparent}body.dark .cl-oa-mail{background:#222;color:#fff;border-color:#222}
 .pt-w-skip{background:none;border:0;color:var(--ink,#111);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:12px;cursor:pointer;margin-top:4px}
 .pt-w-logo{width:44px;height:auto;margin:0 auto 6px;display:block}body.dark .pt-w-logo{filter:invert(1)}.pt-w-logo+.pt-w-brand{margin-bottom:22px}
+.cl-gsi{display:flex;justify-content:center;min-height:44px;width:100%}.cl-gsi iframe{margin:0 auto!important}
