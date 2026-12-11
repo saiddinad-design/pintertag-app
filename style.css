@@ -885,3 +885,6 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pd-cl{font-style:normal;font-size:11px;margin-left:3px}
 
 .pt-cl-err{background:color-mix(in srgb,#B3261E 14%,transparent);color:inherit;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px}.pt-cl-err small{display:block;opacity:.75;margin-top:3px;word-break:break-word}
+
+/* the message as a top-layer popover: keep its own place and look */
+#toast[popover]{inset:auto;left:50%;bottom:115px;margin:0;border:0;overflow:visible;width:max-content}
