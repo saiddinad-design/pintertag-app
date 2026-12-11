@@ -81,7 +81,8 @@
   };
   function block(p){
     const cur = statusOf(p), pl = pillarOf(p);
-    return `<div class="pt-wf" data-id="${esc(p.id)}">
+    const plan = planOf(p.id), share = plan && plan.purpose !== 'story' ? `<button type="button" class="pill solid pt-wf-share" data-action="m-share" data-plan="${esc(plan.id)}">${T('Instagram’da paylaş', 'Share on Instagram')}</button>` : '';
+    return `<div class="pt-wf" data-id="${esc(p.id)}">${share}
       <div class="pt-wf-label">${T('Durum', 'Status')}</div>
       <div class="pt-wf-chips pt-row" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="${cv(s[3])}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
       <div class="pt-wf-label">${T('Pillar', 'Pillar')} <button type="button" class="text-button pt-wf-editp" data-action="pt-pl-edit">${T('düzenle', 'edit')}</button></div>

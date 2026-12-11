@@ -27,18 +27,30 @@
   /* ---------- post reminders ---------- */
   const idOf = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 2000000000 || 1; };
   let asked = false, timer = null;
+  /* every account's planned posts, not only the open one */
+  function allPlans(){ const S = window.PTSpaces;
+    if (!S) return (state.plans || []).map(p => ({ p, acc: null, name: '' }));
+    return S.summary().rows.flatMap(r => (S.dataOf(r.a.id).plans || []).map(p => ({ p, acc: r.a.id, name: S.label(r.a) }))); }
   async function syncReminders(){
     if (!LocalNotifications || typeof state === 'undefined') return;
-    const now = Date.now(), soon = (state.plans || []).filter(p => p && p.date && p.time).map(p => ({ p, at: new Date(p.date + 'T' + p.time + ':00') }))
+    const now = Date.now(), soon = allPlans().filter(x => x.p && x.p.date && x.p.time && !x.p.done).map(x => Object.assign(x, { at: new Date(x.p.date + 'T' + x.p.time + ':00') }))
       .filter(x => !isNaN(x.at) && x.at.getTime() > now + 60000).sort((a, b) => a.at - b.at).slice(0, 60);
     try {
       const pending = await LocalNotifications.getPending(); if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
       if (!soon.length) return;
       let perm = await LocalNotifications.checkPermissions();
       if (perm.display !== 'granted'){ if (asked || perm.display === 'denied') return; asked = true; perm = await LocalNotifications.requestPermissions(); if (perm.display !== 'granted') return; }
-      await LocalNotifications.schedule({ notifications: soon.map(({ p, at }) => ({ id: idOf(p.id), at, title: p.purpose === 'story' ? tr('Story zamanı', 'Story time') : tr('Paylaşım zamanı', 'Time to post'),
-        body: (p.caption ? String(p.caption).slice(0, 90) : tr('Planladığın post hazır. Pintertag’den paylaş.', 'Your planned post is ready. Share it from Pintertag.')), extra: { plan: p.id } })) });
+      await LocalNotifications.schedule({ notifications: soon.map(({ p, at, acc, name }) => ({ id: idOf(p.id), at,
+        title: (name ? name + ' · ' : '') + (p.purpose === 'story' ? tr('Story zamanı', 'Story time') : tr('Paylaşım zamanı', 'Time to post')),
+        body: (p.caption ? String(p.caption).slice(0, 90) : tr('Planladığın post hazır. Dokun, paylaş.', 'Your planned post is ready. Tap to share.')), extra: { plan: p.id, acc: acc || '' } })) });
     } catch (_) {} }
+  /* tapping a reminder opens that account and the post, with its Share button */
+  let wanted = null;
+  function openWanted(){ if (!wanted || typeof state === 'undefined' || typeof simpleDate !== 'function') return; const x = wanted; wanted = null;
+    try { if (x.acc && window.PTSpaces && state.acc !== x.acc) PTSpaces.to(x.acc);
+      const p = (state.plans || []).find(q => q && q.id === x.plan); if (p && p.photos && p.photos[0]) setTimeout(() => simpleDate(p.photos[0], p.id), 300); } catch (_) {} }
+  if (LocalNotifications) try { LocalNotifications.addListener('localNotificationActionPerformed', ev => { const e = ev && ev.notification && ev.notification.extra || {}; if (!e.plan) return;
+    wanted = e; if (document.readyState === 'complete') setTimeout(openWanted, 400); else window.addEventListener('load', () => setTimeout(openWanted, 900), { once: true }); }); } catch (_) {}
   const later = () => { clearTimeout(timer); timer = setTimeout(syncReminders, 1500); };
   function hookSave(){ if (!window.PTStore || PTStore.__native) return; const s = PTStore.save; PTStore.save = function(){ const r = s.apply(this, arguments); later(); return r; }; PTStore.__native = true; }
   document.addEventListener('DOMContentLoaded', () => { hookSave(); later(); });
