@@ -24,6 +24,16 @@
   const signedHint = () => { try { return !!localStorage.getItem(TOKEN) || /access_token=|type=magiclink/.test(location.hash); } catch(_) { return false; } };
 
   /* ---------- what we send: the same slim copy the device keeps (photos as short references) ---------- */
+  /* sign out and clear this device: plan, photos, link keys. Language and theme stay. */
+  async function wipeOut(){ let keep = {};
+    try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); ['lang', 'theme'].forEach(k => { if (o[k] !== undefined) keep[k] = o[k]; }); } catch(_) {}
+    try { await sb.auth.signOut(); } catch(_) {}
+    user = null; sentTo = '';
+    try { Object.keys(localStorage).forEach(k => { if (/^pintertag|^sb-/.test(k)) localStorage.removeItem(k); }); } catch(_) {}
+    try { if (Object.keys(keep).length) localStorage.setItem(LS, JSON.stringify(keep)); } catch(_) {}
+    try { await new Promise(res => { const r = indexedDB.deleteDatabase('pintertag-photos'); r.onsuccess = r.onerror = r.onblocked = () => res(); setTimeout(res, 3000); }); } catch(_) {}
+    try { sessionStorage.setItem('pt-signed-out', '1'); } catch(_) {}
+    location.replace(location.pathname); }
   function snapshot(){ let o = {}; try { o = JSON.parse(localStorage.getItem(LS) || '{}'); } catch(_) {}
     LOCAL_ONLY.forEach(k => delete o[k]); return o; }
   function refs(x, out = new Set()){ if (typeof x === 'string'){ if (x.startsWith('idb:')) out.add(x.slice(4)); }
@@ -159,7 +169,16 @@
         /* Back up now never overwrites a fuller copy in the account without asking */
         const row = await fetchRow(); if (row && countOf(row.data) > countOf(snapshot()) && row.updated_at !== meta().at){ choose(row); return; }
         await push(true); say(status === 'ok' ? tr('Yedeklendi.', 'Backed up.') : tr('Yedeklenemedi.', 'Backup failed.')); }
-      if (a === 'cl-out'){ await push(); await sb.auth.signOut(); user = null; sentTo = ''; closeModal(); paint(); say(tr('Çıkış yapıldı. Planın bu cihazda duruyor.', 'Signed out. Your plan stays on this device.')); }
+      /* signing out leaves nothing behind on this device: the plan is backed up first, then this device is cleared.
+         If the backup cannot be confirmed, nothing is cleared until the person decides. */
+      if (a === 'cl-out'){ b.disabled = true; say(tr('Yedekleniyor…', 'Backing up…'));
+        if (linked()) await push();
+        const m = meta();
+        if (!linked() || status !== 'ok' || m.dirty){ b.disabled = false;
+          modal(tr('yedek doğrulanamadı', 'backup not confirmed'), `<div class="cl-sheet"><p>${tr('Bu cihazdaki son değişikliklerin hesabına yedeklendiğini doğrulayamadım. Çıkış yaparsan bu cihaz temizlenir; yedeklenmemiş değişiklikler kaybolabilir.', 'I could not confirm that the latest changes on this device are backed up. Signing out clears this device; changes that are not backed up may be lost.')}</p>
+            <div class="actions">${action('cl-sync', tr('Önce yedekle', 'Back up first'), 'pill solid')}${action('cl-out-wipe', tr('Yine de çıkış yap', 'Sign out anyway'), 'pill')}</div></div>`); return; }
+        await wipeOut(); }
+      if (a === 'cl-out-wipe'){ b.disabled = true; await wipeOut(); }
       if (a === 'cl-take-cloud' && pendingRow){ closeModal(); await restore(pendingRow); pendingRow = null; link(); say(tr('Hesabındaki plan getirildi.', 'Your account’s plan is here.')); }
       if (a === 'cl-take-local'){ closeModal(); pendingRow = null; setMeta({ uid: user.id, dirty: true }); await push(true); link(); say(tr('Bu cihazdaki plan hesabına kaydedildi.', 'This device’s plan is saved to your account.')); }
       if (a === 'cl-del'){ modal(tr('hesabı sil?', 'delete account?'), `<div class="cl-sheet"><p>${tr('Hesabın, buluttaki planın ve fotoğrafların kalıcı olarak silinir. Bu cihazdaki planın kalır. Geri alınamaz.', 'Your account, cloud plan and photos are deleted for good. The plan on this device stays. This can’t be undone.')}</p><div class="actions">${action('cl-del-yes', tr('Kalıcı olarak sil', 'Delete for good'), 'pill m-danger')}${action('cl-open', tr('Vazgeç', 'Cancel'), 'pill')}</div></div>`); }
@@ -197,5 +216,6 @@
   if (signedHint()) client().then(() => { if (user) afterSignIn(); paint(); }).catch(() => {});
   /* from the score page: "plan your next 9 posts" opens the free account sheet once */
   if (/[?&]signup=1/.test(location.search) && !signedHint()) setTimeout(() => { try { history.replaceState(null, '', location.pathname); } catch(_) {} if (!user) sheet(); }, 2200);
+  try { if (sessionStorage.getItem('pt-signed-out')){ sessionStorage.removeItem('pt-signed-out'); setTimeout(() => say(tr('Çıkış yapıldı. Bu cihazda planından hiçbir şey kalmadı; tekrar girince her şey geri gelir.', 'Signed out. Nothing of your plan is left on this device; sign in again to bring it all back.')), 900); } } catch(_) {}
   window.PTCloud = { push, client, path: pathOf, get busy(){ return busy; }, get user(){ return user; }, get status(){ return status; }, get error(){ return lastErr; }, _set(c, u){ sb = c; user = u; } };
 })();
