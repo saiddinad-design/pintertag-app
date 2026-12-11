@@ -23,7 +23,7 @@
   function side(){
     const sum = S().summary(), today = sum.todays;
     const accs = sum.rows.map(r => { const on = r.a.id === state.acc;
-      const sub = [r.n ? T(`${r.n} kare`, `${r.n} photos`) : T('Boş', 'Empty'), r.week ? T(`bu hafta ${r.week}`, `${r.week} this week`) : ''].filter(Boolean).join(' · ');
+      const sub = [r.n ? T(`${r.n} kare`, `${r.n} photos`) : T('Boş', 'Empty'), r.week ? T(`bu hafta ${r.week}`, `${r.week} this week`) : '', r.month && r.month.txt].filter(Boolean).join(' · ');
       return `<button class="pd-acc${on ? ' on' : ''}" data-action="pt-acc-go" data-id="${esc(r.a.id)}" aria-current="${on}">
         <span class="pd-av">${face(r.a)}</span><span class="pd-txt"><b>${esc(S().label(r.a))}${window.PTClient && PTClient.has(r.a.id) ? ` <i class="pd-cl" title="${T('Müşteri linki açık', 'Client link on')}">🔗</i>` : ''}</b><small>${sub}</small></span>${r.today.length ? `<i class="pd-badge">${r.today.length}</i>` : ''}</button>`; }).join('');
     const tod = today.length ? today.map(t => { const d = S().dataOf(t.a.id), st = W() ? W().statusOf(photoOf(d, t.p.photos[0]) || { id: t.p.photos[0] }, d) : null;

@@ -6,7 +6,7 @@
   const C = { detail: '#7E8C7B', look: '#3F4B5D', edit: '#9B7D5E', product: '#6F5C6E', place: '#5E7482', portrait: '#4E5A49', moment: '#8C8578', text: '#A0927A' };
   const ROLE = {
     detail:   { tr: 'Detay',     en: 'Detail',    type: 'detail',  hint: ['Doku, dikiş, takı, yakın plan.', 'Texture, stitching, close-up.'] },
-    look:     { tr: 'Look',      en: 'Look',      type: 'person',  hint: ['Ürünü üstünde, boydan.', 'Worn, full length.'] },
+    look:     { tr: 'Kombin',    en: 'Look',      type: 'person',  hint: ['Ürünü üstünde, boydan.', 'Worn, full length.'] },
     edit:     { tr: 'Editoryal', en: 'Editorial', type: 'person',  hint: ['Kurgulu kare: ışık, poz, hikâye.', 'Styled frame: light, pose, story.'] },
     product:  { tr: 'Ürün',      en: 'Product',   type: 'product', hint: ['Tek ürün, temiz arka plan.', 'One product, clean background.'] },
     place:    { tr: 'Mekân',     en: 'Place',     type: 'place',   hint: ['Atmosfer: mağaza, sokak, oda.', 'Mood: store, street, room.'] },

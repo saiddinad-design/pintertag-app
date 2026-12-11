@@ -998,3 +998,21 @@ body.dark .cl-center .cl-logo{filter:invert(1)}
 #modal:has(.cl-center) .modal-top{justify-content:center;position:relative}
 #modal:has(.cl-center) .modal-top h2{text-align:center}
 #modal:has(.cl-center) .modal-top .icon-button{position:absolute;right:16px;top:50%;transform:translateY(-50%)}
+/* ready to post + hashtag sets */
+.pt-ready{margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:var(--soft);display:grid;gap:8px;text-align:left}
+.pt-ready b{font-size:14px}
+.pt-ready.ok b::before{content:'✓ '}
+.pt-ready span{display:flex;flex-wrap:wrap;gap:6px 12px}
+.pt-ready i{font-style:normal;font-size:13px;color:var(--muted)}
+.pt-ready i.n{color:var(--ink);font-weight:600}
+.pt-ready.ok i{color:var(--muted);font-weight:400}
+.pt-tags{margin:10px 0 0}
+.pt-tags-h{font-size:13px;font-weight:600;margin-bottom:8px}
+.pt-tags-l{display:flex;flex-wrap:wrap;gap:8px}
+.pt-tag{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.pt-tag button{background:none;border:0;color:var(--ink);font:inherit;font-size:13px;padding:7px 4px 7px 12px;cursor:pointer}
+.pt-tag button small{color:var(--muted);font-size:11px}
+.pt-tag .pt-tag-x{padding:7px 10px 7px 4px;color:var(--muted)}
+.pt-tag-new{border:1px dashed var(--line);border-radius:99px;background:none;color:var(--muted);font:inherit;font-size:13px;padding:7px 12px;cursor:pointer}
+.pt-month{font-weight:600;color:inherit}
+.pt-month.full{text-decoration:underline;text-underline-offset:3px}

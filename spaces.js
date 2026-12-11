@@ -3,7 +3,7 @@
    the two original spaces keep their ids ('brand', 'personal'), so data saved before accounts existed opens as two accounts.
    each account has a type (brand / personal) that drives the grid plan; the Brand / Personal buttons set the open account's type. */
 (function(){
-  const KEYS = ['photos', 'plans', 'result', 'previousResult', 'simpleOrder', 'simpleUndo', 'hiddenGrid', 'gridRemoved',
+  const KEYS = ['tagSets', 'photos', 'plans', 'result', 'previousResult', 'simpleOrder', 'simpleUndo', 'hiddenGrid', 'gridRemoved',
     'storyMedia', 'storyIds', 'igp', 'vibeTarget', 'seriesMain', 'campaign', 'scoreLog', 'simpleRemovedPlan', 'removedPlan', 'before', 'reorder', 'pillars', 'contentMap', 'slotPlan'];
   const FRESH = { photos: [], plans: [], result: [], simpleOrder: [] };
   const MAX = 20;
@@ -56,9 +56,9 @@
       toast(tr(`${label(next)} açıldı.`, `Switched to ${label(next)}.`));
     } finally { busy = false; }
   }
-  async function add(name, type){
+  async function add(name, type, target){
     ensure(); if (all().length >= MAX){ toast(tr(`En fazla ${MAX} hesap.`, `Up to ${MAX} accounts.`)); return; }
-    const a = { id: uid(), name: String(name || '').trim().slice(0, 30), type: typeOf(type) };
+    const a = { id: uid(), name: String(name || '').trim().slice(0, 30), type: typeOf(type) }; if (target > 0) a.target = Math.min(99, target);
     state.accounts.push(a); try { save(); } catch(_) {}
     await to(a.id);
   }
@@ -73,11 +73,14 @@
 
   /* what each account has coming: today's posts, the next date, this week's count */
   function plansOf(id){ return (dataOf(id).plans || []).filter(p => p && p.date); }
+  /* monthly package: posts planned this month (stories not counted) against the account's monthly target */
+  function month(a){ const m = localDate(new Date()).slice(0, 7), n = plansOf(a.id).filter(p => p && p.purpose !== 'story' && String(p.date || '').slice(0, 7) === m).length;
+    const t = Math.max(0, parseInt(a.target, 10) || 0); return { n, t, txt: t ? tr(`bu ay ${n}/${t}`, `${n}/${t} this month`) : '' }; }
   function summary(){
     const today = localDate(new Date()), wk = localDate(new Date(Date.now() + 6 * 864e5));
     const rows = all().map(a => { const ps = plansOf(a.id).filter(p => p.date >= today).sort((x, y) => (x.date + (x.time || '')).localeCompare(y.date + (y.time || '')));
       const d = dataOf(a.id), n = (d.simpleOrder && d.simpleOrder.length) || (d.photos || []).length;
-      return { a, n, next: ps[0], week: ps.filter(p => p.date <= wk).length, today: ps.filter(p => p.date === today) }; });
+      return { a, n, next: ps[0], week: ps.filter(p => p.date <= wk).length, today: ps.filter(p => p.date === today), month: month(a) }; });
     const todays = rows.flatMap(r => r.today.map(p => ({ a: r.a, p }))).sort((x, y) => String(x.p.time || '').localeCompare(String(y.p.time || '')));
     return { rows, todays };
   }
@@ -94,7 +97,7 @@
       <div class="pt-acc-today">${todays.map(t => `<button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(t.a.id)}"><span class="pt-acc-av">${face(t.a)}</span>
         <span class="pt-acc-txt"><b>${esc(label(t.a))}</b><small>${esc(t.p.time || '')} · ${kind(t.p)} · ${esc(stat(t))}${t.p.caption ? ' · ' + esc(String(t.p.caption).slice(0, 40)) : ''}</small></span></button>`).join('')}</div>` : '';
     const acc = rows.map(r => { const on = r.a.id === state.acc;
-      const sub = [r.n ? tr(`${r.n} kare`, `${r.n} photos`) : tr('Boş', 'Empty'), r.next ? tr(`sıradaki ${day(r.next.date)}`, `next ${day(r.next.date)}`) : tr('plan yok', 'nothing planned'), r.week ? tr(`bu hafta ${r.week}`, `${r.week} this week`) : ''].filter(Boolean).join(' · ');
+      const sub = [r.n ? tr(`${r.n} kare`, `${r.n} photos`) : tr('Boş', 'Empty'), r.next ? tr(`sıradaki ${day(r.next.date)}`, `next ${day(r.next.date)}`) : tr('plan yok', 'nothing planned'), r.week ? tr(`bu hafta ${r.week}`, `${r.week} this week`) : '', r.month.txt].filter(Boolean).join(' · ');
       return `<div class="pt-acc-item${on ? ' on' : ''}"><button class="pt-acc-row" data-action="pt-acc-go" data-id="${esc(r.a.id)}" aria-current="${on}">
         <span class="pt-acc-av">${face(r.a)}</span><span class="pt-acc-txt"><b>${esc(label(r.a))}</b><small>${r.a.type === 'brand' ? tr('Marka', 'Brand') : tr('Kişisel', 'Personal')} · ${sub}</small></span>
         ${on ? '<span class="pt-acc-check" aria-label="' + tr('Açık hesap', 'Open account') + '">✓</span>' : ''}</button>
@@ -111,6 +114,8 @@
       <label class="control-label" for="pt-acc-name">${tr('Hesap adı', 'Account name')}</label>
       <input id="pt-acc-name" class="field" maxlength="30" required autocapitalize="off" autocorrect="off" spellcheck="false" value="${a ? esc(a.name || label(a)) : ''}" placeholder="${tr('örn. markanın kullanıcı adı', 'e.g. the brand’s username')}">
       <div class="control-label">${tr('Hesap türü', 'Account type')}</div>${seg(t)}
+      <label class="control-label" for="pt-acc-target">${tr('Aylık gönderi hedefi', 'Monthly post target')}</label>
+      <input id="pt-acc-target" class="field" type="number" min="0" max="99" inputmode="numeric" value="${a && a.target ? esc(a.target) : ''}" placeholder="${tr('örn. 12 (müşteri paketi)', 'e.g. 12 (client package)')}">
       <p class="small muted">${tr('Tür, grid önerisini belirler: marka için ürün ve detay, kişisel için portre ve an.', 'The type sets the grid plan: product and detail for brands, portrait and moments for personal.')}</p>
       ${!isNew && window.PTClient ? `<button type="button" class="pill wide pt-acc-client" data-action="pt-cl-open" data-id="${esc(a.id)}">🔗 ${PTClient.has(a.id) ? tr('Müşteri linki · açık', 'Client link · on') : tr('Müşteri linki oluştur', 'Create a client link')}</button>` : ''}
       <div class="actions"><button class="pill solid" type="submit">${isNew ? tr('Hesabı ekle', 'Add account') : tr('Kaydet', 'Save')}</button>${action('pt-acc-open', tr('Geri', 'Back'), 'pill')}</div>
@@ -128,7 +133,7 @@
   if (typeof simpleGrid === 'function'){ const _g = simpleGrid;
     simpleGrid = function(){ let h = _g.apply(this, arguments); const a = current(); if (!a) return h;
       if (!avatar(a)) h = h.replace(/(<button class="pt-ig-avatar"[^>]*>)<span class="pt-ig-ph"[^>]*>#<\/span>/, (m, o) => o + markHtml(a));
-      return h.replace(/<div class="simple-profile"><div><strong>[^<]*<\/strong>/, `<div class="simple-profile"><div><span class="pt-acc-head"><button class="pt-acc-title" data-action="pt-acc-open" aria-label="${tr('Hesapları aç', 'Open accounts')}"><strong>${esc(label(a))}</strong>${chevron}${all().length > 1 ? `<i>${all().length}</i>` : ''}</button>${window.PTClient ? `<button type="button" class="pt-acc-link${PTClient.has(a.id) ? ' on' : ''}" data-action="pt-cl-open" data-id="${esc(a.id)}">${LINK_ICON}<span>${tr('Müşteri linki', 'Client link')}</span></button>` : ''}</span>`); }; }
+      return h.replace(/<div class="simple-profile"><div><strong>[^<]*<\/strong>(<span>)?/, (all0, sp) => `<div class="simple-profile"><div><span class="pt-acc-head"><button class="pt-acc-title" data-action="pt-acc-open" aria-label="${tr('Hesapları aç', 'Open accounts')}"><strong>${esc(label(a))}</strong>${chevron}${all().length > 1 ? `<i>${all().length}</i>` : ''}</button>${window.PTClient ? `<button type="button" class="pt-acc-link${PTClient.has(a.id) ? ' on' : ''}" data-action="pt-cl-open" data-id="${esc(a.id)}">${LINK_ICON}<span>${tr('Müşteri linki', 'Client link')}</span></button>` : ''}</span>${sp || ''}`); }; }
 
   /* calendar: this account, or every account's next two weeks day by day */
   if (typeof simpleCalendar === 'function'){ const _c = simpleCalendar;
@@ -188,8 +193,8 @@
     if (e.target.id !== 'pt-acc-form') return; e.preventDefault();
     const f = e.target, name = f.querySelector('#pt-acc-name').value.trim(), type = (f.querySelector('[data-acc-type][aria-pressed="true"]') || {}).dataset?.accType || 'brand';
     if (!name) return;
-    if (!f.dataset.id){ closeModal(); await add(name, type); return; }
-    const x = find(f.dataset.id); if (!x) return; x.name = name.slice(0, 30); x.type = typeOf(type);
+    if (!f.dataset.id){ closeModal(); await add(name, type, parseInt((f.querySelector('#pt-acc-target') || {}).value, 10)); return; }
+    const x = find(f.dataset.id); if (!x) return; x.name = name.slice(0, 30); x.type = typeOf(type); { const t = parseInt((f.querySelector('#pt-acc-target') || {}).value, 10); if (t > 0) x.target = Math.min(99, t); else delete x.target; }
     if (x.id === state.acc) state.mode = x.type;
     try { save(); } catch(_) {} render(); list();
   });
@@ -197,5 +202,5 @@
   ensure();
   /* the first screen was drawn before this file loaded: draw it again so the account title shows at once */
   if (document.querySelector('.simple-profile')) { try { render(); } catch(_) {} }
-  window.PTSpaces = { to, add, remove, setType, list: all, current, summary, label, avatar, dataOf, mark, KEYS };
+  window.PTSpaces = { month, to, add, remove, setType, list: all, current, summary, label, avatar, dataOf, mark, KEYS };
 })();
