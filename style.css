@@ -883,3 +883,5 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pt-cl .danger{color:#B3261E;margin-top:6px}
 .pt-acc-client{margin:6px 0 2px}
 .pd-cl{font-style:normal;font-size:11px;margin-left:3px}
+
+.pt-cl-err{background:color-mix(in srgb,#B3261E 14%,transparent);color:inherit;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px}.pt-cl-err small{display:block;opacity:.75;margin-top:3px;word-break:break-word}
