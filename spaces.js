@@ -87,7 +87,7 @@
   const day = s => { const [y, m, d] = String(s).split('-').map(Number); const dt = new Date(y, m - 1, d);
     return dt.toLocaleDateString(state.lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' }); };
   const stat = t => { const W = window.PTWork; if (!W) return ''; const d = dataOf(t.a.id), ph = (d.photos || []).find(x => x && x.id === t.p.photos[0]); return W.stName(W.statusOf(ph || { id: t.p.photos[0] }, d)); };
-  const kind = p => p.purpose === 'story' ? 'Story' : p.purpose === 'carousel' ? 'Carousel' : 'Post';
+  const kind = p => p.purpose === 'story' ? T('Hikaye', 'Story') : p.purpose === 'carousel' ? T('Kaydırmalı gönderi', 'Carousel') : T('Gönderi', 'Post');
   function list(){
     const { rows, todays } = summary();
     const today = todays.length ? `<div class="pt-acc-sec">${tr('Bugün paylaşılacaklar', 'Posting today')}</div>
@@ -123,11 +123,12 @@
   }
 
   /* the username at the top of the grid opens the accounts, as on Instagram */
+  const LINK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.6 6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   const chevron = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if (typeof simpleGrid === 'function'){ const _g = simpleGrid;
     simpleGrid = function(){ let h = _g.apply(this, arguments); const a = current(); if (!a) return h;
       if (!avatar(a)) h = h.replace(/(<button class="pt-ig-avatar"[^>]*>)<span class="pt-ig-ph"[^>]*>#<\/span>/, (m, o) => o + markHtml(a));
-      return h.replace(/<div class="simple-profile"><div><strong>[^<]*<\/strong>/, `<div class="simple-profile"><div><button class="pt-acc-title" data-action="pt-acc-open" aria-label="${tr('Hesapları aç', 'Open accounts')}"><strong>${esc(label(a))}</strong>${chevron}${all().length > 1 ? `<i>${all().length}</i>` : ''}</button>`); }; }
+      return h.replace(/<div class="simple-profile"><div><strong>[^<]*<\/strong>/, `<div class="simple-profile"><div><span class="pt-acc-head"><button class="pt-acc-title" data-action="pt-acc-open" aria-label="${tr('Hesapları aç', 'Open accounts')}"><strong>${esc(label(a))}</strong>${chevron}${all().length > 1 ? `<i>${all().length}</i>` : ''}</button>${window.PTClient ? `<button type="button" class="pt-acc-link${PTClient.has(a.id) ? ' on' : ''}" data-action="pt-cl-open" data-id="${esc(a.id)}">${LINK_ICON}<span>${tr('Müşteri linki', 'Client link')}</span></button>` : ''}</span>`); }; }
 
   /* calendar: this account, or every account's next two weeks day by day */
   if (typeof simpleCalendar === 'function'){ const _c = simpleCalendar;

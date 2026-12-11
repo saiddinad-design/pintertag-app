@@ -22,7 +22,7 @@
   function banner(x){
     document.querySelector('.pt-due-banner')?.remove();
     const el = document.createElement('div'); el.className = 'pt-due-banner'; el.setAttribute('role', 'alert');
-    el.innerHTML = `<div><b>${esc(x.name ? x.name + ' · ' : '')}${T('Paylaşım zamanı', 'Time to post')}</b><small>${esc((x.p.caption || '').split('\n')[0].slice(0, 70) || T('Planladığın post hazır.', 'Your planned post is ready.'))}</small></div>
+    el.innerHTML = `<div><b>${esc(x.name ? x.name + ' · ' : '')}${T('Paylaşım zamanı', 'Time to post')}</b><small>${esc((x.p.caption || '').split('\n')[0].slice(0, 70) || T('Planladığın gönderi hazır.', 'Your planned post is ready.'))}</small></div>
       <button class="pill solid" type="button">${T('Aç', 'Open')}</button><button class="pt-due-x" type="button" aria-label="${T('Kapat', 'Close')}">×</button>`;
     el.querySelector('.pill').onclick = () => { el.remove(); open(x); };
     el.querySelector('.pt-due-x').onclick = () => el.remove();
@@ -36,7 +36,7 @@
       const t = at(p); if (isNaN(t) || t > now || now - t > 30 * 60000 || done.has(p.id + '@' + p.date + p.time)) continue;
       done.add(p.id + '@' + p.date + p.time); keep();
       if (can() && Notification.permission === 'granted' && document.visibilityState !== 'visible'){
-        try { const n = new Notification((x.name ? x.name + ' · ' : '') + (p.purpose === 'story' ? T('Story zamanı', 'Story time') : T('Paylaşım zamanı', 'Time to post')),
+        try { const n = new Notification((x.name ? x.name + ' · ' : '') + (p.purpose === 'story' ? T('Hikaye zamanı', 'Story time') : T('Paylaşım zamanı', 'Time to post')),
           { body: (p.caption || '').slice(0, 90) || T('Dokun, paylaş.', 'Tap to share.'), tag: p.id, icon: 'assets/icon-192.png' });
           n.onclick = () => { n.close(); open(x); }; } catch(_) { banner(x); }
       } else banner(x);

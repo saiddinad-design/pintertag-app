@@ -40,10 +40,10 @@
         'pt-fit-open': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/><path d="M13.5 15.5l1.6 1.6 3-3.2"/>'
       };
       const COPY = {
-        'pt-carousel-open': [T('Karusel ve çekim','Carousel & shoot'), T('Karuseli puanla, çekimden en iyisini seç.','Score a carousel, pick the best shot.')],
-        'm-shot': [T('Instagram grid’in','Your Instagram grid'), T('Ekran görüntüsünden puan ve vibe.','Score and vibe from a screenshot.')],
+        'pt-carousel-open': [T('Kaydırmalı gönderi ve çekim','Carousel & shoot'), T('Kaydırmalı gönderiyi puanla, çekimden en iyisini seç.','Score a carousel, pick the best shot.')],
+        'm-shot': [T('Instagram grid’in','Your Instagram grid'), T('Ekran görüntüsünden puan ve hava.','Score and vibe from a screenshot.')],
         'pt-booth-open': [T('Kabin','Booth'), T('Tekli, 3’lü ya da 4’lü şerit.','Single, 3 or 4 frame strip.')],
-        'pt-fit-open': [T('Grid’ime uyar mı?','Fits my grid?'), T('Paylaşmadan önce feed’ine bak.','See it on your feed before you post.')]
+        'pt-fit-open': [T('Grid’ime uyar mı?','Fits my grid?'), T('Paylaşmadan önce akışına bak.','See it on your feed before you post.')]
       };
       const tiles = extras.map(e => { const a = e.dataset.want || e.dataset.action || '', b = e.querySelector('b'), sm = e.querySelector('small');
         const dots = e.querySelector('.m-vibe-dots'), c = COPY[a], bt = b ? b.textContent.trim() : '', st = sm ? sm.textContent.trim() : '';

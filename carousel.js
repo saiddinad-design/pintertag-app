@@ -25,11 +25,11 @@
   const S = n => T(`${n}. kare`, `slide ${n}`);
 
   function intro(){
-    modal(T('karusel ve çekim.', 'carousel & shoot.'), `<p class="edit-subtitle">${T('İki şey yapabilir: karuselini 10 üzerinden puanlar ya da bir çekimden en iyi kareleri seçer.', 'Two things: score a carousel out of 10, or pick the best frames from a shoot.')}</p>
-      ${action('pt-cc-pick', T('Karuseli puanla', 'Score a carousel'), 'pill solid wide space')}
+    modal(T('kaydırmalı gönderi ve çekim.', 'carousel & shoot.'), `<p class="edit-subtitle">${T('İki şey yapabilir: kaydırmalı gönderini 10 üzerinden puanlar ya da bir çekimden en iyi kareleri seçer.', 'Two things: score a carousel out of 10, or pick the best frames from a shoot.')}</p>
+      ${action('pt-cc-pick', T('Kaydırmalı gönderiyi puanla', 'Score a carousel'), 'pill solid wide space')}
       <p class="cc-note">${T(`Kareleri paylaşacağın sırayla seç, en fazla ${MAX}.`, `Pick the slides in posting order, up to ${MAX}.`)}</p>
       ${action('pt-cc-shoot', T('Çekimden en iyisini seç', 'Pick the best from a shoot'), 'pill wide space')}
-      <p class="cc-note">${T(`Çekimdeki tüm fotoğrafları seç, en fazla ${SHOOT}. Paylaşılacak tek kareyi ve en iyi 3-4'lü karuseli söyler. Telefonunda ölçülür, hiçbir şey yüklenmez.`, `Pick every photo from the shoot, up to ${SHOOT}. It tells you the one to post and the best 3-4 for a carousel. Measured on your phone; nothing is uploaded.`)}</p>`); }
+      <p class="cc-note">${T(`Çekimdeki tüm fotoğrafları seç, en fazla ${SHOOT}. Paylaşılacak tek kareyi ve en iyi 3-4'lü kaydırmalı gönderiyi söyler. Telefonunda ölçülür, hiçbir şey yüklenmez.`, `Pick every photo from the shoot, up to ${SHOOT}. It tells you the one to post and the best 3-4 for a carousel. Measured on your phone; nothing is uploaded.`)}</p>`); }
 
   /* shrink step by step (never more than 2x per step) so a 4000 px photo and a 400 px one are read alike */
   function shrink(img, tw, th){ let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, src = img;
@@ -116,19 +116,19 @@
     const flowFix = [r.jumps.length ? T(`${r.jumps.map(k => `${k}→${k + 1}`).join(', ')} arası sert bir geçiş.`, `Hard jump between ${r.jumps.map(k => `${k}→${k + 1}`).join(', ')}.`) : '',
       r.twins.length ? T(`${r.twins.map(k => `${k} ve ${k + 1}`).join(', ')} neredeyse aynı; birini çıkar ya da araya başka kare koy.`, `${r.twins.map(k => `${k} and ${k + 1}`).join(', ')} are near-twins; drop one or put another slide between them.`) : '',
       r.dups.length ? T(`${r.dups.map(([a, b]) => `${a} ve ${b}`).join(', ')} aynı fotoğraf gibi; birini çıkar.`, `${r.dups.map(([a, b]) => `${a} and ${b}`).join(', ')} look like the same photo; drop one.`) : ''].filter(Boolean).join(' ');
-    const endWhy = r.end >= 7 ? T('Son kare sakin ya da net bir mesajla kapanıyor; kaydetmek için iyi bir an.', 'The last slide closes calmly or with a clear takeaway: a good moment to save.') : T('Son kare yoğun; karusel bitmiş gibi hissettirmiyor.', 'The last slide is busy; the carousel doesn’t feel finished.');
+    const endWhy = r.end >= 7 ? T('Son kare sakin ya da net bir mesajla kapanıyor; kaydetmek için iyi bir an.', 'The last slide closes calmly or with a clear takeaway: a good moment to save.') : T('Son kare yoğun; kaydırmalı gönderi bitmiş gibi hissettirmiyor.', 'The last slide is busy; the carousel doesn’t feel finished.');
     const endFix = r.endSwap ? T(`${S(r.endBest + 1)} ile bitir: daha sakin, daha iyi bir kapanış.`, `End on ${S(r.endBest + 1)}: calmer, a better close.`) : r.end < 7 ? T('Sonuna boşluğu bol bir kare ya da tek cümlelik bir özet kare ekle.', 'Add a closing slide with lots of empty space, or a one-line takeaway.') : '';
     const strip = ids => `<div class="cc-strip">${ids.map(i => `<figure><img src="${slides[i].thumb}" alt=""><figcaption>${i + 1}</figcaption></figure>`).join('')}</div>`;
     const weakest = Math.min(r.hook, r.fam, r.flow, r.end), wk = weakest >= 9 ? '' : ['hook', 'fam', 'flow', 'end'].find(k => r[k] === weakest);
-    modal(T('karusel puanı.', 'carousel score.'), `<div class="cc-hero"><b>${r.total.toFixed(1)}</b><span>/10</span></div><p class="cc-verdict">${verdict(r.total, weakest)}</p>
+    modal(T('kaydırmalı gönderi puanı.', 'carousel score.'), `<div class="cc-hero"><b>${r.total.toFixed(1)}</b><span>/10</span></div><p class="cc-verdict">${verdict(r.total, weakest)}</p>
       ${row(T('İlk kare', 'First slide'), r.hook, hookWhy, hookFix, wk === 'hook')}
       ${row(T('Bütünlük', 'One family'), r.fam, famWhy, famFix, wk === 'fam')}
       ${row(T('Akış', 'Flow'), r.flow, flowWhy, flowFix, wk === 'flow')}
       ${row(T('Son kare', 'Last slide'), r.end, endWhy, endFix, wk === 'end')}
       <p class="cc-h">${T('Şu anki sıran', 'Your order')}</p>${strip(slides.map((_, i) => i))}
       ${r.changed ? `<p class="cc-h">${T('Önerilen sıra', 'Suggested order')}</p>${strip(r.order)}` : `<p class="cc-h">${T('Sıran zaten en iyisi.', 'Your order is already the best one.')}</p>`}
-      <p class="cc-note">${state.mode === 'personal' ? T('Kişisel hesap olarak puanlandı: daha çok çeşitliliğe izin verilir.', 'Scored as a personal account: more variety is allowed.') : T('Marka hesabı olarak puanlandı: bütünlük daha sıkı tutulur.', 'Scored as a brand account: one family is held tighter.')} ${T('Işık, renk ve detaydan ölçülür. Yazıları ve caption’ı okuyamaz; metnin gücünü sen değerlendir.', 'Measured from light, colour and detail. It can’t read your text or caption; judge the words yourself.')}</p>
-      ${action('pt-cc-pick', T('Başka karusel puanla', 'Check another carousel'), 'pill solid wide space')}`); }
+      <p class="cc-note">${state.mode === 'personal' ? T('Kişisel hesap olarak puanlandı: daha çok çeşitliliğe izin verilir.', 'Scored as a personal account: more variety is allowed.') : T('Marka hesabı olarak puanlandı: bütünlük daha sıkı tutulur.', 'Scored as a brand account: one family is held tighter.')} ${T('Işık, renk ve detaydan ölçülür. Yazıları ve açıklamayı okuyamaz; metnin gücünü sen değerlendir.', 'Measured from light, colour and detail. It can’t read your text or caption; judge the words yourself.')}</p>
+      ${action('pt-cc-pick', T('Başka kaydırmalı gönderi puanla', 'Check another carousel'), 'pill solid wide space')}`); }
 
   /* ---------- pick the best from a shoot ----------
      not a viral prediction (nobody can promise that from pixels). it ranks every frame on three things we can measure:
@@ -179,19 +179,19 @@
     const i = p.top, why = [];
     if (p.stopN[i] >= .75) why.push(T('Çekimdeki en güçlü kontrast ve renk: akışta durduran kare bu.', 'The strongest contrast and colour in the shoot: the frame that stops the scroll.'));
     if (p.qual[i] >= .85) why.push(T('Benzerleri arasında en net olanı.', 'The sharpest of its look-alikes.'));
-    if (p.fitN && p.fitN[i] >= .7) why.push(T('Grid’indeki renklerle uyumlu; feed’e oturur.', 'Sits with the colours already on your grid.'));
+    if (p.fitN && p.fitN[i] >= .7) why.push(T('Grid’indeki renklerle uyumlu; akışa oturur.', 'Sits with the colours already on your grid.'));
     if (!why.length) why.push(T('Netlik, ışık ve dikkat çekme dengesi en iyi olan kare.', 'The best balance of focus, light and stopping power in this shoot.'));
     const tag = k => ({ blur: T('bulanık', 'blurry'), dark: T('karanlık', 'too dark'), bright: T('patlamış', 'blown out'), dup: T('ikizi:', 'twin of') })[k];
     const fig = (k, extra = '') => `<figure><img src="${sl[k].thumb}" alt=""><figcaption>${k + 1}</figcaption>${extra}</figure>`;
     const ranked = p.keep.slice(0, 12), skip = sl.map((_, k) => k).filter(k => p.flags[k].length);
     modal(T('çekimin en iyisi.', 'best of your shoot.'), `<p class="cc-h" style="margin-top:0">${T('Bunu paylaş', 'Post this one')}</p>
       <div class="cc-hero-img"><img src="${sl[i].big}" alt=""><ul class="cc-why"><li><b>${i + 1}. ${T('kare', 'photo')} · ${p.score[i]}/100</b></li>${why.map(w => `<li>${w}</li>`).join('')}</ul></div>
-      ${p.cars.length ? p.cars.map((c, k) => `<p class="cc-h">${p.cars.length > 1 ? T(`Karusel ${k + 1} · tek look · ${c.ids.length} kare, bu sırayla`, `Carousel ${k + 1} · one look · ${c.ids.length} photos, in this order`) : T(`En iyi karusel · ${c.ids.length} kare, bu sırayla`, `Best carousel · ${c.ids.length} photos, in this order`)}</p><div class="cc-strip">${c.ids.map(i => fig(i)).join('')}</div>
-        <p class="cc-note" style="margin-top:6px">${T(`Karusel puanı ${c.r.total.toFixed(1)}/10.`, `Carousel score ${c.r.total.toFixed(1)}/10.`)}</p>`).join('') + (p.cars.length > 1 ? `<p class="cc-note">${T('Çekimde iki ayrı look var: aynı karusele karıştırma, iki ayrı post yap.', 'This shoot has two looks: don’t mix them in one carousel, make two posts.')}</p>` : '') : `<p class="cc-note">${T('Karusel için aynı look’tan en az 3 net kare çıkmadı.', 'There weren’t 3 sharp frames from one look for a carousel.')}</p>`}
-      ${p.samey.map(g => `<p class="cc-h">${T('Bu look karusel olmaz', 'This look won’t make a carousel')}</p><div class="cc-strip">${g.map(k => fig(k)).join('')}</div><p class="cc-note" style="margin-top:6px">${T('Kareler neredeyse aynı: aynı poz, aynı mesafe. Karusel için bir yakın plan, bir detay (ayakkabı, çanta, doku) ve bir farklı açı çek. Tek post için en iyisi: ', 'The frames are near copies: same pose, same distance. For a carousel, add a close-up, a detail (shoes, bag, texture) and a different angle. Best single from this look: ')}${g[0] + 1}.</p>`).join('')}
+      ${p.cars.length ? p.cars.map((c, k) => `<p class="cc-h">${p.cars.length > 1 ? T(`Kaydırmalı gönderi ${k + 1} · tek kombin · ${c.ids.length} kare, bu sırayla`, `Carousel ${k + 1} · one look · ${c.ids.length} photos, in this order`) : T(`En iyi kaydırmalı gönderi · ${c.ids.length} kare, bu sırayla`, `Best carousel · ${c.ids.length} photos, in this order`)}</p><div class="cc-strip">${c.ids.map(i => fig(i)).join('')}</div>
+        <p class="cc-note" style="margin-top:6px">${T(`Kaydırmalı gönderi puanı ${c.r.total.toFixed(1)}/10.`, `Carousel score ${c.r.total.toFixed(1)}/10.`)}</p>`).join('') + (p.cars.length > 1 ? `<p class="cc-note">${T('Çekimde iki ayrı kombin var: aynı kaydırmalı gönderiye karıştırma, iki ayrı gönderi yap.', 'This shoot has two looks: don’t mix them in one carousel, make two posts.')}</p>` : '') : `<p class="cc-note">${T('Kaydırmalı gönderi için aynı kombinden en az 3 net kare çıkmadı.', 'There weren’t 3 sharp frames from one look for a carousel.')}</p>`}
+      ${p.samey.map(g => `<p class="cc-h">${T('Bu kombin kaydırmalı gönderi olmaz', 'This look won’t make a carousel')}</p><div class="cc-strip">${g.map(k => fig(k)).join('')}</div><p class="cc-note" style="margin-top:6px">${T('Kareler neredeyse aynı: aynı poz, aynı mesafe. Kaydırmalı gönderi için bir yakın plan, bir detay (ayakkabı, çanta, doku) ve bir farklı açı çek. Tek gönderi için en iyisi: ', 'The frames are near copies: same pose, same distance. For a carousel, add a close-up, a detail (shoes, bag, texture) and a different angle. Best single from this look: ')}${g[0] + 1}.</p>`).join('')}
       ${ranked.length > 1 ? `<p class="cc-h">${T('Sıralama', 'Ranking')}</p><div class="cc-strip">${ranked.map(k => fig(k, `<span class="cc-tag">${p.score[k]}</span>`)).join('')}</div>` : ''}
       ${skip.length ? `<p class="cc-h">${T('Bunları geç', 'Skip these')}</p><div class="cc-strip cc-skip">${skip.map(k => fig(k, `<span class="cc-tag">${p.flags[k].map(f => f === 'dup' ? tag(f) + ' ' + (p.dupOf[k] + 1) : tag(f)).join(' · ')}</span>`)).join('')}</div>` : ''}
-      <p class="cc-note">${T('Viral olacağını kimse pikselden garanti edemez. Bu, akışta durdurma gücü en yüksek, net ve feed’ine uyan kareleri seçer.', 'No one can promise viral from pixels. This picks the frames with the most stopping power that are sharp and fit your feed.')} ${p.grid ? '' : T('Grid’ine fotoğraf eklersen feed uyumuna da bakar.', 'Add photos to your grid and it will check feed fit too.')}</p>
+      <p class="cc-note">${T('Viral olacağını kimse pikselden garanti edemez. Bu, akışta durdurma gücü en yüksek, net ve akışına uyan kareleri seçer.', 'No one can promise viral from pixels. This picks the frames with the most stopping power that are sharp and fit your feed.')} ${p.grid ? '' : T('Grid’ine fotoğraf eklersen akış uyumuna da bakar.', 'Add photos to your grid and it will check feed fit too.')}</p>
       ${action('pt-cc-shoot', T('Başka çekim seç', 'Check another shoot'), 'pill solid wide space')}`); }
 
   shootIn.addEventListener('change', async () => {
@@ -206,7 +206,7 @@
     const files = [...input.files].filter(f => /^image\//.test(f.type)).slice(0, MAX); input.value = '';
     if (files.length < 2){ toast(T('En az 2 kare seç.', 'Pick at least 2 slides.')); return; }
     if (input.files && input.files.length > MAX) toast(T(`İlk ${MAX} kare alındı.`, `Took the first ${MAX} slides.`));
-    modal(T('karusel okunuyor.', 'reading your carousel.'), `<p class="edit-subtitle">${T(`${files.length} kare ölçülüyor…`, `Measuring ${files.length} slides…`)}</p>`);
+    modal(T('kaydırmalı gönderi okunuyor.', 'reading your carousel.'), `<p class="edit-subtitle">${T(`${files.length} kare ölçülüyor…`, `Measuring ${files.length} slides…`)}</p>`);
     const slides = []; for (const f of files){ try { slides.push(await load(f)); } catch (e) {} }
     if (slides.length < 2){ modal(T('kareler açılamadı.', 'couldn’t open the slides.'), `<p class="edit-subtitle">${T('Fotoğrafları JPG ya da PNG olarak tekrar dene.', 'Try again with JPG or PNG photos.')}</p>${action('pt-cc-pick', T('Tekrar seç', 'Pick again'), 'pill solid wide space')}`); return; }
     last = { slides, r: analyse(slides.map(s => s.m)) }; window.PTStats && PTStats.track('carousel'); show(last.r, slides); });

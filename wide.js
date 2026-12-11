@@ -17,7 +17,7 @@
   /* ---------- pieces ---------- */
   const face = a => { const S_ = S(), av = S_.avatar(a); if (av) return `<img src="${esc(av)}" alt="">`;
     const m = S_.mark(a), on = W() ? W().ink(m.c) : '#fff'; return `<span class="pd-mark" style="--c:${m.c};--on:${on}">${esc(m.ch)}</span>`; };
-  const kind = p => p.purpose === 'story' ? 'Story' : p.purpose === 'carousel' ? 'Carousel' : 'Post';
+  const kind = p => p.purpose === 'story' ? T('Hikaye', 'Story') : p.purpose === 'carousel' ? T('Kaydırmalı gönderi', 'Carousel') : T('Gönderi', 'Post');
   const photoOf = (d, id) => (d.photos || []).find(x => x && x.id === id);
 
   function side(){
@@ -30,7 +30,7 @@
       return `<button class="pd-today" data-action="pt-cal-open" data-acc="${esc(t.a.id)}" data-id="${esc(t.p.photos[0])}" data-plan="${esc(t.p.id)}">
         <span class="pd-th" data-th="${esc(t.a.id)}|${esc(t.p.photos[0])}">${face(t.a)}</span>
         <span class="pd-txt"><b>${esc(t.p.time || '')} · ${esc(S().label(t.a))}</b><small>${kind(t.p)}${st ? ' · ' + esc(W().stName(st)) : ''}</small></span></button>`; }).join('')
-      : `<p class="pd-empty">${T('Bugün paylaşılacak post yok.', 'Nothing goes out today.')}</p>`;
+      : `<p class="pd-empty">${T('Bugün paylaşılacak gönderi yok.', 'Nothing goes out today.')}</p>`;
     return `<aside class="pd-side">
       <div class="pd-logo">pintertag</div>
       <div class="pd-sec">${T('Hesaplar', 'Accounts')}</div><div class="pd-list">${accs}</div>
@@ -53,7 +53,7 @@
     for (let i = 0; i < 42; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const k = ymd(d), out = d.getMonth() !== first.getMonth();
       const list = items[k] || [], show = list.slice(0, 3);
-      cells += `<div class="pd-day${out ? ' out' : ''}${k === today ? ' today' : ''}${k < today ? ' past' : ''}" data-pd-day="${k}" title="${T('Bu güne post ekle','Add a post for this day')}">
+      cells += `<div class="pd-day${out ? ' out' : ''}${k === today ? ' today' : ''}${k < today ? ' past' : ''}" data-pd-day="${k}" title="${T('Bu güne gönderi ekle','Add a post for this day')}">
         <span class="pd-num">${d.getDate()}</span><div class="pd-posts">${show.map(x => { const mine = x.a.id === state.acc;
           return `<button class="pd-post" ${mine ? `draggable="true" data-action="s-date" data-id="${esc(x.p.photos[0])}"` : `data-action="pt-cal-open" data-acc="${esc(x.a.id)}" data-id="${esc(x.p.photos[0])}"`} data-plan="${esc(x.p.id)}" style="--c:${S().mark(x.a).c}" title="${esc(S().label(x.a) + ' · ' + (x.p.time || '') + ' · ' + kind(x.p))}">
             <span class="pd-th"${mine ? '' : ` data-th="${esc(x.a.id)}|${esc(x.p.photos[0])}"`}>${mine ? simpleImage(x.p.photos[0]) : face(x.a)}</span><small>${esc(x.p.time || '')}</small></button>`; }).join('')}
@@ -63,7 +63,7 @@
     if (all){ const ym = ymd(first).slice(0, 7), cnt = {};
       Object.keys(items).forEach(k => { if (k.slice(0, 7) === ym) items[k].forEach(x => { cnt[x.a.id] = (cnt[x.a.id] || 0) + 1; }); });
       const rows = S().summary().rows, others = rows.some(r => r.a.id !== state.acc && cnt[r.a.id]);
-      legend = `<div class="pd-legend">${rows.map(r => `<span><i style="--c:${S().mark(r.a).c}"></i>${esc(S().label(r.a))} · ${cnt[r.a.id] || 0}</span>`).join('')}${others ? '' : `<span class="pd-legend-note">${T('Diğer hesaplarda bu ay planlı post yok.', 'No posts planned on other accounts this month.')}</span>`}</div>`; }
+      legend = `<div class="pd-legend">${rows.map(r => `<span><i style="--c:${S().mark(r.a).c}"></i>${esc(S().label(r.a))} · ${cnt[r.a.id] || 0}</span>`).join('')}${others ? '' : `<span class="pd-legend-note">${T('Diğer hesaplarda bu ay planlı gönderi yok.', 'No posts planned on other accounts this month.')}</span>`}</div>`; }
     const seg = S().summary().rows.length > 1 ? `<div class="pd-seg"><button data-action="pt-cal" data-v="one" aria-pressed="${!all}">${T('Bu hesap', 'This account')}</button><button data-action="pt-cal" data-v="all" aria-pressed="${all}">${T('Tüm hesaplar', 'All accounts')}</button></div>` : '';
     return `<section class="pd-cal">
       <header class="pd-calhead"><div class="pd-month"><button data-pd-month="-1" aria-label="${T('Önceki ay', 'Previous month')}">‹</button>

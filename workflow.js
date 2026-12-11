@@ -38,6 +38,8 @@
     }
     return state.pillars;
   }
+  /* a starter pillar follows the app language; a name the person typed stays as typed */
+  const pn = x => { if (!x) return ''; for (const k in DEF) for (const d of DEF[k]) if (x.name === d[0] || x.name === d[1]) return T(d[0], d[1]); return x.name; };
   const pillarOf = p => p && p.pillar ? pillars().find(x => x.id === p.pillar) : null;
   const mapOn = () => state.contentMap === true;
   const view = () => mapOn() ? 'pillar' : state.slotPlan === false ? 'clean' : 'plan';
@@ -49,7 +51,7 @@
     let h = _grid.apply(this, arguments);
     /* one control for how the grid looks: Clean (as on Instagram) · Plan (what goes where) · Pillar (Content Map) */
     const v = view(), seg = (k, l) => `<button type="button" class="${v === k ? 'on' : ''}" data-action="pt-view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`;
-    const bar = `<div class="pt-plan-bar pt-view"><div class="pt-plan-seg pt-view-seg" role="group" aria-label="${T('Grid görünümü', 'Grid view')}">${seg('clean', T('Temiz', 'Clean'))}${seg('plan', T('Plan', 'Plan'))}${seg('pillar', 'Pillar')}</div></div>`;
+    const bar = `<div class="pt-plan-bar pt-view"><div class="pt-plan-seg pt-view-seg" role="group" aria-label="${T('Grid görünümü', 'Grid view')}">${seg('clean', T('Temiz', 'Clean'))}${seg('plan', T('Plan', 'Plan'))}${seg('pillar', T('Konu', 'Pillar'))}</div></div>`;
     h = h.replace(/<div class="pt-plan-bar">[\s\S]*?<\/label><\/div>/, bar);
     /* Plan view: a small status chip on tiles whose status was set by hand (the default "idea"/"planned" stays off the photo) */
     if (v === 'plan') h = h.replace(/<button class="simple-tile" data-action="s-photo" data-id="([^"]*)">/g, (m, id) => {
@@ -59,10 +61,10 @@
     h = h.replace('<div class="simple-feed">', '<div class="simple-feed pt-mapon">');
     h = h.replace(/<button class="simple-tile" data-action="s-photo" data-id="([^"]*)">/g, (m, id) => {
       const pl = pillarOf(simplePhoto(unesc(id)));
-      return m + `<span class="pt-map" style="${cv(pl ? pl.c : '#B5B1AA')}" aria-hidden="true">${esc(pl ? pl.name : T('Pillar yok', 'No pillar'))}</span>`; });
+      return m + `<span class="pt-map" style="${cv(pl ? pl.c : '#B5B1AA')}" aria-hidden="true">${esc(pl ? pn(pl) : T('Konu yok', 'No pillar'))}</span>`; });
     const ids = simpleIds(), cnt = {}; ids.slice(0, 9).forEach(id => { const pl = pillarOf(simplePhoto(id)); const k = pl ? pl.id : ''; cnt[k] = (cnt[k] || 0) + 1; });
-    const leg = pillars().map(x => `<span><i style="--c:${x.c}"></i>${esc(x.name)} · ${cnt[x.id] || 0}</span>`).join('') + (cnt[''] ? `<span><i style="--c:#B5B1AA"></i>${T('Pillar yok', 'No pillar')} · ${cnt['']}</span>` : '');
-    const legend = `<div class="pt-map-legend"><div>${leg}</div>${action('pt-pl-edit', T('Pillar’ları düzenle', 'Edit pillars'), 'text-button')}</div>`;
+    const leg = pillars().map(x => `<span><i style="--c:${x.c}"></i>${esc(pn(x))} · ${cnt[x.id] || 0}</span>`).join('') + (cnt[''] ? `<span><i style="--c:#B5B1AA"></i>${T('Konu yok', 'No pillar')} · ${cnt['']}</span>` : '');
+    const legend = `<div class="pt-map-legend"><div>${leg}</div>${action('pt-pl-edit', T('Konuları düzenle', 'Edit pillars'), 'text-button')}</div>`;
     const at = h.indexOf('<p class="simple-hint">');
     return at >= 0 ? h.slice(0, at) + legend + h.slice(at) : h + legend;
   };
@@ -88,8 +90,8 @@
       ${p.clientNote && (p.status === 'fix' || p.status === 'approved') ? `<div class="pt-wf-note"><b>${p.status === 'fix' ? T('Müşteri düzeltme istedi', 'Client asked for changes') : T('Müşteri onayladı', 'Client approved')}</b>${p.clientNote.text ? `<span>${esc(p.clientNote.text)}</span>` : ''}</div>` : ''}
       <div class="pt-wf-label">${T('Durum', 'Status')}</div>
       <div class="pt-wf-chips pt-row" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="${cv(s[3])}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
-      <div class="pt-wf-label">${T('Pillar', 'Pillar')} <button type="button" class="text-button pt-wf-editp" data-action="pt-pl-edit">${T('düzenle', 'edit')}</button></div>
-      <div class="pt-wf-chips" role="group" aria-label="Pillar">${pillars().map(x => `<button type="button" class="pt-wf-chip" data-action="pt-wf-pillar" data-v="${esc(x.id)}" style="${cv(x.c)}" aria-pressed="${!!pl && pl.id === x.id}">${esc(x.name)}</button>`).join('')}</div>
+      <div class="pt-wf-label">${T('Konu', 'Pillar')} <button type="button" class="text-button pt-wf-editp" data-action="pt-pl-edit">${T('düzenle', 'edit')}</button></div>
+      <div class="pt-wf-chips" role="group" aria-label="${T('Konu', 'Pillar')}">${pillars().map(x => `<button type="button" class="pt-wf-chip" data-action="pt-wf-pillar" data-v="${esc(x.id)}" style="${cv(x.c)}" aria-pressed="${!!pl && pl.id === x.id}">${esc(pn(x))}</button>`).join('')}</div>
     </div>`;
   }
   function showPicked(){ const r = document.querySelector('#modal-body .pt-row'), c = r && r.querySelector('[aria-pressed="true"]');
@@ -101,11 +103,11 @@
   let back = null;
   function editor(){
     const list = pillars().map(x => ({ ...x }));
-    const row = (x, i) => `<div class="pt-pl-row" data-i="${i}"><input class="field" maxlength="22" data-pl-name value="${esc(x.name)}" placeholder="${T('Pillar adı', 'Pillar name')}">
+    const row = (x, i) => `<div class="pt-pl-row" data-i="${i}"><input class="field" maxlength="22" data-pl-name value="${esc(pn(x))}" placeholder="${T('Konu adı', 'Pillar name')}">
       <div class="pt-pl-colors" role="group" aria-label="${T('Renk', 'Colour')}">${COLORS.map(c => `<button type="button" data-pl-color="${c}" style="--c:${c}" aria-pressed="${c === x.c}" aria-label="${T(...NAMES[COLORS.indexOf(c)])}" title="${T(...NAMES[COLORS.indexOf(c)])}"></button>`).join('')}</div></div>`;
-    modal(T('pillar’lar.', 'pillars.'), `<form id="pt-pl-form" class="pt-pl"><p class="small muted">${T('Bu hesabın 3-5 ana konusu. Content Map grid’ini bu renklerle boyar; dengeyi bir bakışta görürsün.', 'This account’s 3-5 main topics. Content Map colours your grid with them so you see the balance at a glance.')}</p>
+    modal(T('konular.', 'pillars.'), `<form id="pt-pl-form" class="pt-pl"><p class="small muted">${T('Bu hesabın 3-5 ana konusu. İçerik haritası grid’ini bu renklerle boyar; dengeyi bir bakışta görürsün.', 'This account’s 3-5 main topics. Content Map colours your grid with them so you see the balance at a glance.')}</p>
       ${Array.from({ length: MAXP }, (_, i) => row(list[i] || { name: '', c: COLORS[i] }, i)).join('')}
-      <p class="small muted">${T('Boş bıraktığın satır kaydedilmez. En az 3 pillar önerilir.', 'Empty rows are not saved. 3 or more pillars work best.')}</p>
+      <p class="small muted">${T('Boş bıraktığın satır kaydedilmez. En az 3 konu önerilir.', 'Empty rows are not saved. 3 or more pillars work best.')}</p>
       <div class="actions"><button class="pill solid" type="submit">${T('Kaydet', 'Save')}</button>${back ? action('pt-pl-back', T('Geri', 'Back'), 'pill') : ''}</div></form>`);
   }
 
@@ -127,14 +129,14 @@
     e.target.querySelectorAll('.pt-pl-row').forEach((r, i) => { const name = r.querySelector('[data-pl-name]').value.trim(); if (!name) return;
       const c = (r.querySelector('[data-pl-color][aria-pressed="true"]') || {}).dataset?.plColor || COLORS[i];
       out.push({ id: (old[i] && old[i].id) || ('p' + Date.now().toString(36) + i), name, c }); });
-    if (!out.length){ toast(T('En az bir pillar yaz.', 'Write at least one pillar.')); return; }
+    if (!out.length){ toast(T('En az bir konu yaz.', 'Write at least one pillar.')); return; }
     state.pillars = out; persist();
     if (back){ const id = back; back = null; simpleSheet(id); } else closeModal();
-    render(); toast(T('Pillar’lar kaydedildi.', 'Pillars saved.'));
+    render(); toast(T('Konular kaydedildi.', 'Pillars saved.'));
   });
 
   /* the first screen was drawn before this file loaded */
   if (document.querySelector('.simple-profile')) { try { render(); } catch(_) {} }
   window.PTState = () => state;
-  window.PTWork = { ink, COLORS, STATUS, statusOf, stName, pillars, pillarOf, planOf };
+  window.PTWork = { pn, ink, COLORS, STATUS, statusOf, stName, pillars, pillarOf, planOf };
 })();

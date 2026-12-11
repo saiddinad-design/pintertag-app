@@ -41,7 +41,7 @@
       (r && Array.isArray(r.tags) ? r.tags : []).forEach(x => { const p = todo[(parseInt(x.n)||0)-1]; if (p && ok.includes(x.type)){ p.type = x.type; p.typeBy = 'ai'; n++; } });
     } catch(e) { if (e && (e.code === 'capability_disabled' || e.code === 'not_declared')) { sampleFn = null; aiState = 'off'; } }
     todo.forEach(p => p.typeTried = true); labeling = false;
-    if (n){ save(); render(); toast(T(`AI ${n} fotoğrafın türünü etiketledi. Yanlışsa fotoğrafa dokun, “Diğer seçenekler”den düzelt.`, `AI tagged ${n} photos by type. If one is wrong, tap it and fix it under “More options”.`)); } }
+    if (n){ save(); render(); toast(T(`yapay zekâ ${n} fotoğrafın türünü etiketledi. Yanlışsa fotoğrafa dokun, “Diğer seçenekler”den düzelt.`, `AI tagged ${n} photos by type. If one is wrong, tap it and fix it under “More options”.`)); } }
 
   /* 3. why this order: the rules it fixed, in one line, plus the match with your style */
   const WHY = { types:['aynı tür kareler yan yana gelmiyor','no two frames of the same kind side by side'], accent:['vurgu rengi her satırda bir kez','the accent colour shows up once per row'],

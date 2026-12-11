@@ -9,13 +9,13 @@
 
   function choose(){
     modal(T('ne hazırlıyorsun?','what are you making?'), `<div class="m-purpose">
-      ${action('m-p-grid', `<b>${T('Grid’i düzenle','Arrange my grid')}</b><small>${T('Ayrı ayrı postlar. Profilinde yan yana nasıl duracaklarına göre sıralanır.','Separate posts, ordered by how they sit side by side on your profile.')}</small>`, 'm-purpose-row')}
-      ${action('m-p-carousel', `<b>${T('Carousel hazırla','Make a carousel')}</b><small>${T('Tek post, en fazla 10 kare: bir kapak ve kaydırma sırası.','One post, up to 10 photos: a cover and a swipe order.')}</small>`, 'm-purpose-row')}
-      ${action('m-p-story', `<b>${T('Story dizisi hazırla','Make a story sequence')}</b><small>${T('Birbirini takip eden story’ler: açılış, akış, kapanış.','Stories that follow each other: opener, flow, closer.')}</small>`, 'm-purpose-row')}</div>`); }
+      ${action('m-p-grid', `<b>${T('Grid’i düzenle','Arrange my grid')}</b><small>${T('Ayrı ayrı gönderiler. Profilinde yan yana nasıl duracaklarına göre sıralanır.','Separate posts, ordered by how they sit side by side on your profile.')}</small>`, 'm-purpose-row')}
+      ${action('m-p-carousel', `<b>${T('Kaydırmalı gönderi hazırla','Make a carousel')}</b><small>${T('Tek gönderi, en fazla 10 kare: bir kapak ve kaydırma sırası.','One post, up to 10 photos: a cover and a swipe order.')}</small>`, 'm-purpose-row')}
+      ${action('m-p-story', `<b>${T('Hikaye dizisi hazırla','Make a story sequence')}</b><small>${T('Birbirini takip eden hikayeler: açılış, akış, kapanış.','Stories that follow each other: opener, flow, closer.')}</small>`, 'm-purpose-row')}</div>`); }
 
   function picker(kind){ pk = kind; const ps = pool();
     if (ps.length < 2){ toast(T('Önce en az iki fotoğraf ekle.','Add at least two photos first.')); return; }
-    modal(kind === 'carousel' ? T('carousel için seç.','pick for the carousel.') : T('story için seç.','pick for your stories.'),
+    modal(kind === 'carousel' ? T('kaydırmalı gönderi için seç.','pick for the carousel.') : T('hikaye için seç.','pick for your stories.'),
       `<p class="small muted">${T('Sırayla dokun; en fazla 10. Dizilişi Pintertag önerecek, sen onaylayacaksın.','Tap to pick, up to 10. Pintertag suggests the order; you approve it.')}</p>
       <div class="vote-grid m-pick">${ps.map(p => `<button class="vote-card ${pickSel.includes(p.id) ? 'active' : ''}" data-action="m-p-toggle" data-id="${esc(p.id)}">${simpleImage(p.id)}${pickSel.includes(p.id) ? `<span>${pickSel.indexOf(p.id) + 1}</span>` : ''}</button>`).join('')}</div>
       ${action('m-p-order', `${T('Sırala','Order them')} (${pickSel.length})`, 'pill solid wide')}`); }
@@ -48,19 +48,19 @@
     if (ps.length < 2){ toast(T('En az iki fotoğraf seç.','Pick at least two photos.')); return; }
     const r = pk === 'carousel' ? orderCarousel(ps) : orderStory(ps), v = variety(ps); pickSel = r.out.map(p => p.id);
     const ratio = pk === 'carousel' ? '4/5' : '9/16', d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, next = `${String(Math.min(22, d.getHours()+1)).padStart(2,'0')}:00`;
-    modal(pk === 'carousel' ? T('carousel sırası.','carousel order.') : T('story sırası.','story order.'),
+    modal(pk === 'carousel' ? T('kaydırmalı gönderi sırası.','carousel order.') : T('hikaye sırası.','story order.'),
       `<div class="m-seq">${r.out.map((p,i) => `<div class="m-seq-item" style="aspect-ratio:${ratio}">${simpleImage(p.id)}<span>${i === 0 && pk === 'carousel' ? T('kapak','cover') : i+1}</span></div>`).join('')}</div>
       <div class="m-why"><p>${T('Neden böyle:','Why this order:')} ${r.why.join(', ')}.</p>${v ? `<p class="small muted">${v}</p>` : ''}</div>
-      ${pk === 'carousel' ? `<div class="sheet-actions">${action('m-p-save', T('Carousel olarak kaydet','Save as a carousel'), 'pill solid wide')}</div><p class="small muted space">${T('Grid’de tek kare olarak görünür; içindeki diğer kareler grid’den çıkar, silinmez.','It shows as one tile in your grid; the other photos move inside it and aren’t deleted.')}</p>`
-        : `<div class="split-fields"><label class="control-label">${T('Tarih','Date')}<input id="m-st-day" class="field" type="date" value="${today}"></label><label class="control-label">${T('İlk story','First story')}<input id="m-st-time" class="field" type="time" value="${next}"></label></div>
+      ${pk === 'carousel' ? `<div class="sheet-actions">${action('m-p-save', T('Kaydırmalı gönderi olarak kaydet','Save as a carousel'), 'pill solid wide')}</div><p class="small muted space">${T('Grid’de tek kare olarak görünür; içindeki diğer kareler grid’den çıkar, silinmez.','It shows as one tile in your grid; the other photos move inside it and aren’t deleted.')}</p>`
+        : `<div class="split-fields"><label class="control-label">${T('Tarih','Date')}<input id="m-st-day" class="field" type="date" value="${today}"></label><label class="control-label">${T('İlk hikaye','First story')}<input id="m-st-time" class="field" type="time" value="${next}"></label></div>
            <label class="control-label">${T('Aralık','Every')}<select id="m-st-gap" class="field"><option value="30">30 ${T('dk','min')}</option><option value="60">1 ${T('saat','hour')}</option><option value="120" selected>2 ${T('saat','hours')}</option></select></label>
-           <div class="sheet-actions">${action('m-p-save', T('Story’leri planla','Plan the stories'), 'pill solid wide')}</div>`}
+           <div class="sheet-actions">${action('m-p-save', T('Hikayeleri planla','Plan the stories'), 'pill solid wide')}</div>`}
       ${action('m-p-back', T('Seçime dön','Back to picking'), 'text-button wide')}`); }
 
   function saveSeq(){ const ids = [...pickSel]; undo = { kind: pk, plans: JSON.parse(JSON.stringify(state.plans)), hidden: [...(state.hiddenGrid||[])], car: ids.map(id => [id, simplePhoto(id)?.carousel ? [...simplePhoto(id).carousel] : null]) };
     if (pk === 'carousel'){ const cover = simplePhoto(ids[0]); cover.carousel = ids.slice(1); state.hiddenGrid = [...new Set([...(state.hiddenGrid||[]), ...ids.slice(1)])];
       const plan = state.plans.find(x => x.photos?.[0] === cover.id && x.purpose !== 'story'); if (plan){ plan.photos = ids; plan.purpose = 'carousel'; }
-      save(); closeModal(); render(); toast(T(`Carousel hazır: ${ids.length} kare, grid’de tek post. Tarih vermek için kapağa dokun.`, `Carousel ready: ${ids.length} photos, one post in your grid. Tap the cover to set a date.`)); }
+      save(); closeModal(); render(); toast(T(`Kaydırmalı gönderi hazır: ${ids.length} kare, grid’de tek gönderi. Tarih vermek için kapağa dokun.`, `Carousel ready: ${ids.length} photos, one post in your grid. Tap the cover to set a date.`)); }
     else { const day = document.getElementById('m-st-day').value, [h, m] = (document.getElementById('m-st-time').value || '19:00').split(':').map(Number), gap = +document.getElementById('m-st-gap').value;
       const cur = new Date(day + 'T00:00:00'); cur.setMinutes(h*60 + m);
       ids.forEach((id, i) => { if (i) cur.setMinutes(cur.getMinutes() + gap);
@@ -68,11 +68,11 @@
         const d = new Date(cur);
         const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         state.plans.push({ id: crypto.randomUUID(), photos: [id], date: ds, time: `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, caption: '', purpose: 'story' }); });
-      save(); closeModal(); simpleTab = 'calendar'; render(); toast(T(`${ids.length} story planlandı.`, `${ids.length} stories planned.`)); }
+      save(); closeModal(); simpleTab = 'calendar'; render(); toast(T(`${ids.length} hikaye planlandı.`, `${ids.length} stories planned.`)); }
     pickSel = []; }
   function undoSeq(){ if (!undo) return; state.plans = undo.plans; state.hiddenGrid = undo.hidden; undo.car.forEach(([id, c]) => { const p = simplePhoto(id); if (p){ if (c) p.carousel = c; else delete p.carousel; } });
     undo = null; save(); render(); toast(T('Geri alındı.','Undone.')); }
-  const undoCard = () => undo ? `<div class="m-note"><div>${undo.kind === 'carousel' ? T('Carousel oluşturuldu.','Carousel created.') : T('Story’ler planlandı.','Stories planned.')}</div>${action('m-p-undo', T('Geri al','Undo'), 'pill')}</div>` : '';
+  const undoCard = () => undo ? `<div class="m-note"><div>${undo.kind === 'carousel' ? T('Kaydırmalı gönderi oluşturuldu.','Carousel created.') : T('Hikayeler planlandı.','Stories planned.')}</div>${action('m-p-undo', T('Geri al','Undo'), 'pill')}</div>` : '';
   const _grid = simpleGrid; simpleGrid = function(){ const h = _grid(), c = undoCard(); return c ? h.replace('<div class="simple-feed">', c + '<div class="simple-feed">') : h; };
   const _cal = simpleCalendar; simpleCalendar = function(){ const h = _cal(), c = undoCard(); return c ? c + h : h; };
 

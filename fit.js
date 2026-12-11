@@ -25,7 +25,7 @@
     if (g.length < 3){
       modal(T('grid’ime uyar mı?', 'fits my grid?'), `<p class="edit-subtitle">${T('Önce grid’ini ekle: son paylaştığın fotoğrafları (ya da profil ekran görüntünü) yükle. Sonra paylaşmak istediğin kareyi grid’in en başında görürsün.', 'Add your grid first: upload your latest posts (or a profile screenshot). Then you’ll see the photo you want to post at the top of it.')}</p>
         ${action('pt-fit-addgrid', T('Fotoğraf ekle', 'Add photos'), 'pill solid wide space')}`); return; }
-    modal(T('grid’ime uyar mı?', 'fits my grid?'), `<p class="edit-subtitle">${T('Paylaşmak istediğin kareyi seç. Instagram’daki gibi grid’in en başına koyar ve feed’ini iyileştirip iyileştirmediğini söyler.', 'Pick the photo you want to post. It goes to the top of your grid, as on Instagram, and you’ll see if it makes your feed better or worse.')}</p>
+    modal(T('grid’ime uyar mı?', 'fits my grid?'), `<p class="edit-subtitle">${T('Paylaşmak istediğin kareyi seç. Instagram’daki gibi grid’in en başına koyar ve akışını iyileştirip iyileştirmediğini söyler.', 'Pick the photo you want to post. It goes to the top of your grid, as on Instagram, and you’ll see if it makes your feed better or worse.')}</p>
       <p class="fg-note">${T(`Kararsızsan ${MAXC} adaya kadar seç; en iyi oturanı söyler. Telefonunda ölçülür, hiçbir şey yüklenmez.`, `Torn between a few? Pick up to ${MAXC}; it tells you which fits best. Measured on your phone; nothing is uploaded.`)}</p>
       ${action('pt-fit-pick', T('Fotoğraf seç', 'Pick a photo'), 'pill solid wide space')}`); }
 
@@ -50,12 +50,12 @@
     const nb = [g[0], g[2]].filter(Boolean), twin = nb.find(p => near(c.m, p.m) < .8);
     const dupe = g.slice(0, 12).findIndex(p => near(c.m, p.m) < .25);
     if (dupe >= 0){ why.unshift(T(`Bu fotoğraf (ya da çok benzeri) grid’inde zaten var: ${dupe + 1}. kare.`, `This photo (or one very close to it) is already on your grid: post ${dupe + 1}.`)); fix.push(T('Aynı kareyi tekrar paylaşma; aynı çekimden farklı bir açı seç.', 'Don’t post the same frame again; pick a different angle from that shoot.')); }
-    if (twin){ why.push(T('Yanına gelecek postla neredeyse aynı: ikisi yan yana tekrar gibi durur.', 'Nearly the same as the post it will sit next to: side by side it reads as a repeat.')); fix.push(T('Araya farklı bir post koy, bunu sonra paylaş.', 'Post something different first, then this one.')); }
+    if (twin){ why.push(T('Yanına gelecek gönderiyle neredeyse aynı: ikisi yan yana tekrar gibi durur.', 'Nearly the same as the post it will sit next to: side by side it reads as a repeat.')); fix.push(T('Araya farklı bir gönderi koy, bunu sonra paylaş.', 'Post something different first, then this one.')); }
     /* fit: how far the photo sits from your grid, compared with how far your grid's own photos sit from each other */
     const pw = []; for (let i = 0; i < cur.length; i++) for (let j = i + 1; j < cur.length; j++) pw.push(near(cur[i], cur[j]));
     const wd = Math.max(.6, mean(pw)), cd = mean(cur.map(m => near(c.m, m)));
     const fit = Math.round(100 * (1 - Math.max(0, Math.min(1, (cd / wd - .85) / .8))) - (twin ? 15 : 0) - (dupe >= 0 ? 40 : 0));
-    const d = a - b, verdict = fit >= 75 && fix.length === 0 ? T('Paylaş: grid’ine oturuyor.', 'Post it: it sits right on your grid.') : fit >= 75 ? T('Oturuyor. Küçük bir dokunuşla daha da iyi olur.', 'It fits. A small touch would make it even better.') : fit >= 45 ? T('Olur, ama düzenlemeden paylaşma.', 'It can work, but edit it before you post.') : T('Bu haliyle feed’inin dışında kalıyor.', 'As it is, it stands outside your feed.');
+    const d = a - b, verdict = fit >= 75 && fix.length === 0 ? T('Paylaş: grid’ine oturuyor.', 'Post it: it sits right on your grid.') : fit >= 75 ? T('Oturuyor. Küçük bir dokunuşla daha da iyi olur.', 'It fits. A small touch would make it even better.') : fit >= 45 ? T('Olur, ama düzenlemeden paylaşma.', 'It can work, but edit it before you post.') : T('Bu haliyle akışının dışında kalıyor.', 'As it is, it stands outside your feed.');
     if (!why.length) why.push(T('Renk, ışık ve sakinlik olarak grid’inle aynı ailede.', 'Same colour, light and calm as your grid.'));
     return { b, a, d, fit, verdict, why, fix, twin: !!twin, cd, wd };
   }

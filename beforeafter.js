@@ -44,7 +44,7 @@
         if (t > T_HOLD + T_MOVE && sa > sb){ g.globalAlpha = ease((t - T_HOLD - T_MOVE - .6) / .4); g.fillStyle = ink; g.font = `600 40px ${sans}`; g.fillText(`+${sa - sb}`, 90, by + 90); g.globalAlpha = 1; } }
       // footer
       g.fillStyle = ink; if (logo){ g.save(); if (dark) g.filter = 'invert(1)'; g.drawImage(logo, 90, H - 150, 30, 40); g.restore(); }
-      g.font = `700 44px ${sans}`; g.fillText('pintertag', 128, H - 116); g.font = `400 30px ${sans}`; g.fillStyle = mute; g.fillText(T('feed’inin sanat yönetmeni', 'your feed’s art director'), 90, H - 66);
+      g.font = `700 44px ${sans}`; g.fillText('pintertag', 128, H - 116); g.font = `400 30px ${sans}`; g.fillStyle = mute; g.fillText(T('akışının sanat yönetmeni', 'your feed’s art director'), 90, H - 66);
     }
     frame(0);
     const type = mime(); if (!type || !canvas.captureStream){ onDone(null, null); return; }
@@ -63,7 +63,7 @@
       if (!blob){ modal(T('video desteklenmiyor.', 'video not supported.'), `<p class="m-reason">${T('Bu tarayıcı video kaydedemiyor. Telefonunda Safari ya da Chrome ile dene.', 'This browser can’t record video. Try Safari or Chrome on your phone.')}</p>`); return; }
       const ext = /mp4/.test(type) ? 'mp4' : 'webm'; lastVideo = new File([blob], `pintertag-once-sonra.${ext}`, { type: blob.type }); const url = URL.createObjectURL(blob);
       modal(T('önce / sonra.', 'before / after.'), `<div class="m-ba"><video src="${url}" autoplay loop muted playsinline></video></div>
-        <div class="actions">${action('m-ba-share', T('Story’de paylaş', 'Share to story'), 'pill solid')}${action('m-ba-save', T('Videoyu kaydet', 'Save video'), 'pill')}</div>
+        <div class="actions">${action('m-ba-share', T('Hikayede paylaş', 'Share to story'), 'pill solid')}${action('m-ba-save', T('Videoyu kaydet', 'Save video'), 'pill')}</div>
         ${ext === 'webm' ? `<p class="small muted">${T('Bu tarayıcı videoyu WebM olarak kaydetti; Instagram bazı cihazlarda kabul etmeyebilir. iPhone’da MP4 olarak kaydedilir.', 'This browser saved WebM; Instagram may not accept it on some devices. iPhone saves MP4.')}</p>` : ''}`); }); }
   async function share(){ if (!lastVideo) return;
     try { if (navigator.canShare && navigator.canShare({ files: [lastVideo] })){ await navigator.share({ files: [lastVideo] }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
@@ -71,7 +71,7 @@
   async function saveIt(){ if (!lastVideo) return; const r = await PTSave.save(lastVideo.name, lastVideo); PTSave.say(r, T('Video', 'Video')); }
 
   const _cmp = simpleComparison;
-  simpleComparison = function(){ const h = _cmp(); return h.replace('<div class="compare-actions">', `<button class="m-ba-cta" data-action="m-ba-make"><span aria-hidden="true"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M1.5 1.2v11.6c0 .5.5.8.9.5l9-5.8c.4-.2.4-.8 0-1L2.4.7c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></span><span><b>${T('Önce/sonra videosu', 'Before/after video')}</b><small>${T('Story ve Reels için 7 saniye', '7 seconds for story & reels')}</small></span></button><div class="compare-actions">`); };
+  simpleComparison = function(){ const h = _cmp(); return h.replace('<div class="compare-actions">', `<button class="m-ba-cta" data-action="m-ba-make"><span aria-hidden="true"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M1.5 1.2v11.6c0 .5.5.8.9.5l9-5.8c.4-.2.4-.8 0-1L2.4.7c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></span><span><b>${T('Önce/sonra videosu', 'Before/after video')}</b><small>${T('Hikaye ve Reels için 7 saniye', '7 seconds for story & reels')}</small></span></button><div class="compare-actions">`); };
   document.addEventListener('click', e => { const b = e.target.closest('[data-action]'); if (!b) return; const a = b.dataset.action;
     if (a === 'm-ba-make') make(); if (a === 'm-ba-share') share(); if (a === 'm-ba-save') saveIt(); });
   window.__PTBA = { render, mime };

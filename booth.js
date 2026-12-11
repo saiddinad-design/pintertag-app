@@ -59,7 +59,7 @@
       ${shots.length ? action('pt-booth-reset', T('Baştan başla','Start over'), 'text-button') : ''}
       <label class="pt-booth-tag"><span class="small muted">${T('Şeritte yazsın (isteğe bağlı)','On the strip (optional)')}</span>
         <input id="pt-booth-tag" class="field" maxlength="24" placeholder="${T('örn. cihangir','e.g. cihangir')}" value="${esc(tag())}" autocomplete="off" autocapitalize="none"></label>
-      <p class="small muted pt-booth-foot">${T('Fotoğrafların sadece telefonunda işlenir. Story’nde @pintertag’i etiketleyebilirsin.','Your photos stay on your phone. Tag @pintertag in your story.')}</p></div>`);
+      <p class="small muted pt-booth-foot">${T('Fotoğrafların sadece telefonunda işlenir. Hikayende @pintertag’i etiketleyebilirsin.','Your photos stay on your phone. Tag @pintertag in your story.')}</p></div>`);
   }
 
   /* ---------- collecting frames ---------- */
@@ -272,7 +272,7 @@
     g.shadowColor = 'rgba(0,0,0,.24)'; g.shadowBlur = 46; g.shadowOffsetY = 18; g.fillStyle = '#fff'; g.fillRect(-w / 2, -h / 2, w, h);
     g.shadowColor = 'transparent'; g.drawImage(print, -w / 2, -h / 2, w, h); g.restore();
     g.textAlign = 'left'; g.fillStyle = '#080808'; g.font = `700 46px ${sans}`; g.fillText(T('pintertag kabininden.','From the pintertag booth.'), 90, SH - 190);
-    g.font = `500 28px ${sans}`; g.fillStyle = '#5f5f5f'; g.fillText(up('@PINTERTAG · ' + T('FEED’İNİN SANAT YÖNETMENİ','YOUR FEED’S ART DIRECTOR')), 92, SH - 136);
+    g.font = `500 28px ${sans}`; g.fillStyle = '#5f5f5f'; g.fillText(up('@PINTERTAG · ' + T('AKIŞININ SANAT YÖNETMENİ','YOUR FEED’S ART DIRECTOR')), 92, SH - 136);
     return c;
   }
 
@@ -306,14 +306,14 @@
 
   function result(view){
     if (!last) return; const card = view === 'card', strip = last.mode !== '1';
-    modal(card ? T('story kartın.','your story card.') : strip ? T('şeridin hazır.','your strip is ready.') : T('baskın hazır.','your print is ready.'), `<div class="pt-booth">
-      <div class="pt-booth-seg" role="group">${action('pt-booth-view', strip ? T('Şerit','Strip') : T('Baskı','Print'), card ? '' : 'on', 'data-view="print" aria-pressed="' + !card + '"')}${action('pt-booth-view', T('Story kartı','Story card'), card ? 'on' : '', 'data-view="card" aria-pressed="' + card + '"')}</div>
+    modal(card ? T('hikaye kartın.','your story card.') : strip ? T('şeridin hazır.','your strip is ready.') : T('baskın hazır.','your print is ready.'), `<div class="pt-booth">
+      <div class="pt-booth-seg" role="group">${action('pt-booth-view', strip ? T('Şerit','Strip') : T('Baskı','Print'), card ? '' : 'on', 'data-view="print" aria-pressed="' + !card + '"')}${action('pt-booth-view', T('Hikaye kartı','Story card'), card ? 'on' : '', 'data-view="card" aria-pressed="' + card + '"')}</div>
       <p class="pt-booth-hold">${T('Görsele <b>basılı tut</b> → <b>Fotoğraflara Ekle</b>','<b>Press and hold</b> the image → <b>Add to Photos</b>')}</p>
       <div class="pt-booth-out ${card ? 'is-card' : strip ? 'is-strip' : ''}"><img src="${card ? last.cardUrl : last.printUrl}" alt="${T('pintertag kabin baskısı','pintertag booth print')}"></div>
       ${lastShots.length ? toneSeg('pt-booth-retone') : ''}
-      <div class="actions pt-booth-actions">${action('pt-booth-share', card ? T('Story’de paylaş','Share to story') : T('Paylaş','Share'), 'pill solid')}${action('pt-booth-save', T('Kaydet','Save'), 'pill')}</div>
+      <div class="actions pt-booth-actions">${action('pt-booth-share', card ? T('Hikayede paylaş','Share to story') : T('Paylaş','Share'), 'pill solid')}${action('pt-booth-save', T('Kaydet','Save'), 'pill')}</div>
       <div class="pt-booth-more">${strip ? '<span></span>' : action('pt-booth-grid', T('Grid’ime ekle','Add to my grid'), 'text-button')}${action('pt-booth-open', T('Yeniden çek','Shoot again'), 'text-button')}</div>
-      <p class="small muted">${T('Paylaş’a dokununca telefonunun menüsü açılır; Instagram’ı seç, story’ne koy, @pintertag’i etiketle.','Tap Share to open your phone’s menu; pick Instagram, post it to your story, tag @pintertag.')}</p></div>`);
+      <p class="small muted">${T('Paylaş’a dokununca telefonunun menüsü açılır; Instagram’ı seç, hikayene koy, @pintertag’i etiketle.','Tap Share to open your phone’s menu; pick Instagram, post it to your story, tag @pintertag.')}</p></div>`);
   }
 
   const fileOf = which => new File([last[which]], `pintertag-${which === 'card' ? 'story' : last.mode === '1' ? 'kabin' : 'serit-' + last.mode}-${dateText().replace(/\./g,'')}.jpg`, { type: 'image/jpeg' });

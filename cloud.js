@@ -26,7 +26,7 @@
   /* ---------- what we send: the same slim copy the device keeps (photos as short references) ---------- */
   /* sign out and clear this device: plan, photos, link keys. Language and theme stay. */
   async function wipeOut(){ let keep = {};
-    try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); ['lang', 'theme'].forEach(k => { if (o[k] !== undefined) keep[k] = o[k]; }); } catch(_) {}
+    try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); ['lang', 'langSet', 'theme'].forEach(k => { if (o[k] !== undefined) keep[k] = o[k]; }); } catch(_) {}
     try { await sb.auth.signOut(); } catch(_) {}
     user = null; sentTo = '';
     try { Object.keys(localStorage).forEach(k => { if (/^pintertag|^sb-/.test(k)) localStorage.removeItem(k); }); } catch(_) {}
@@ -94,7 +94,9 @@
     try { const up = new Set(), keys = [...refs(d)]; let done = 0; veil(0, keys.length);
       await pool(keys, 6, async k => { up.add(k); if (!(await PTStore.get(k))){ const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, await toData(b)); } veil(++done, keys.length); });
       try { const prev = localStorage.getItem(LS); if (prev && countOf(JSON.parse(prev)) > 0) localStorage.setItem(LS + '-before-restore', prev); } catch(_) {}
-      const keep = {}; ['lang', 'theme', 'guest', 'account', 'remembered'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
+      const keep = {}; ['lang', 'langSet', 'theme', 'guest', 'account', 'remembered'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
+      /* the language the person chose travels with the account */
+      if (d.langSet && d.lang){ keep.lang = d.lang; keep.langSet = true; }
       const next = Object.assign({ photos: [], plans: [], result: [], before: [], recipes: [] }, JSON.parse(JSON.stringify(d)), keep);
       try { await PTStore.hydrate(next); } catch(_) {}
       Object.keys(state).forEach(k => { if (!['lang', 'theme', 'view'].includes(k)) delete state[k]; }); Object.assign(state, next);
@@ -169,7 +171,7 @@
   function welcome(){ if (user || signedHint() || /[?&]signup=1/.test(location.search) || meta().welcomed || hasOwn(snapshot()) || document.querySelector('.pt-welcome')) return;
     const w = document.createElement('div'); w.className = 'pt-welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Pintertag');
     const paintW = p => { w.innerHTML = `<div class="pt-w-in"><img class="pt-w-logo" src="assets/logo.png" alt="" width="44" height="50"><div class="pt-w-brand">pintertag</div>
-      <h1>${tr('Feed’inin sanat yönetmeni.', 'Your feed’s art director.')}</h1><p>${tr('Sonraki 9 postunu planla, her hesabı tek yerden yönet.', 'Plan your next 9 posts. Run every account from one place.')}</p>
+      <h1>${tr('Akışının sanat yönetmeni.', 'Your feed’s art director.')}</h1><p>${tr('Sonraki 9 gönderini planla, her hesabı tek yerden yönet.', 'Plan your next 9 posts. Run every account from one place.')}</p>
       <div class="pt-w-act">${p && p.apple ? `<button class="cl-oa cl-oa-apple" data-action="cl-w-oauth" data-p="apple">${A_ICON}<span>${tr('Apple ile devam et', 'Continue with Apple')}</span></button>` : ''}${p && p.google ? '<div class="cl-gsi" data-gsi></div>' : ''}
         ${p && (p.google || p.apple) ? `<div class="pt-w-or"><span>${tr('ya da e-postayla', 'or with email')}</span></div>` : ''}
         <div class="pt-w-pair"><button class="pill solid wide" data-action="cl-w-up">${tr('Hesap oluştur', 'Sign up')}</button><button class="pill wide" data-action="cl-w-in">${tr('Giriş yap', 'Log in')}</button></div>

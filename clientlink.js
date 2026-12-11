@@ -100,7 +100,7 @@
           ph.status = v.d === 'ok' ? 'approved' : 'fix'; ph.clientNote = { d: v.d, text: String(v.note || '').slice(0, 600), at }; v.d === 'ok' ? ok++ : fix++; who = S().label(accOf(x.acc)); });
         const rest = x.data.order || (x.data.captions && Object.keys(x.data.captions).length) || x.data.note;
         if (!rest) try { await sb.from('pt_suggest').update({ status: 'done' }).eq('id', x.id); x.__done = true; } catch(_) {} }
-      if (ok || fix){ try { save(); } catch(_) {} render(); toast(T(`${who}: ${ok} post onaylandı${fix ? `, ${fix} düzeltme istendi` : ''}.`, `${who}: ${ok} approved${fix ? `, ${fix} changes requested` : ''}.`)); }
+      if (ok || fix){ try { save(); } catch(_) {} render(); toast(T(`${who}: ${ok} gönderi onaylandı${fix ? `, ${fix} düzeltme istendi` : ''}.`, `${who}: ${ok} approved${fix ? `, ${fix} changes requested` : ''}.`)); }
       inbox = data.filter(x => !x.__done && accOf(x.acc)); const key = inbox.map(x => x.id).join(',');
       banner(); if (key && key !== seen){ seen = key; const a = accOf(inbox[0].acc); toast(T(`${S().label(a)} müşterisinden öneri geldi.`, `A suggestion arrived from ${S().label(a)}'s client.`)); } } catch(_) {} }
   [9000, 25000].forEach(ms => setTimeout(pull, ms)); setInterval(pull, 90000);

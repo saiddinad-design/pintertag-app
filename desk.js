@@ -72,10 +72,10 @@
     const key = JSON.stringify([filter, a.state.lang, a.state.acc, accs.map(x => [x.id, a.S.label(x), !!a.S.avatar(x)]), rows.map(r => [r.acc.id, r.p.id, r.p.date, r.p.time, r.st && r.st[0], r.pl && r.pl.id, r.ph.src && r.ph.src.length])]);
     if (key === sig) return; sig = key;
     const L = (x, y) => a.state.lang === 'en' ? y : x;
-    const kind = p => p.purpose === 'carousel' || (p.photos || []).length > 1 ? 'Carousel' : 'Post';
+    const kind = p => p.purpose === 'carousel' || (p.photos || []).length > 1 ? L('Kaydırmalı gönderi', 'Carousel') : L('Gönderi', 'Post');
     const row = r => `<button class="pt-dk-row" data-acc="${esc(r.acc.id)}" data-photo="${esc(r.p.photos[0])}">
         <span class="pt-dk-th" style="--c:${a.S.mark(r.acc).c};color:${a.W ? a.W.ink(a.S.mark(r.acc).c) : '#fff'}" data-th="${esc(r.acc.id)}|${esc(r.p.photos[0])}">${esc(a.S.mark(r.acc).ch)}</span>
-        <span class="pt-dk-tx"><b>${esc(a.S.label(r.acc))}</b><small>${esc(day(a, r.p.date))}${r.p.time ? ' · ' + esc(r.p.time) : ''} · ${kind(r.p)}${r.pl ? ` · <span class="pl"><i style="--c:${esc(r.pl.c)}"></i>${esc(r.pl.name)}</span>` : ''}</small>${r.p.caption ? `<small>${esc(String(r.p.caption).slice(0, 60))}</small>` : ''}</span>
+        <span class="pt-dk-tx"><b>${esc(a.S.label(r.acc))}</b><small>${esc(day(a, r.p.date))}${r.p.time ? ' · ' + esc(r.p.time) : ''} · ${kind(r.p)}${r.pl ? ` · <span class="pl"><i style="--c:${esc(r.pl.c)}"></i>${esc(a.W && a.W.pn ? a.W.pn(r.pl) : r.pl.name)}</span>` : ''}</small>${r.p.caption ? `<small>${esc(String(r.p.caption).slice(0, 60))}</small>` : ''}</span>
         ${r.st ? `<span class="pt-dk-st" style="--c:${r.st[3]};color:${a.W.ink(r.st[3])}">${esc(a.W.stName(r.st))}</span>` : ''}</button>`;
     const todays = rows.filter(r => r.today), next = rows.filter(r => !r.today);
     const accList = accs.map(x => `<button class="pt-dk-acc" data-acc="${esc(x.id)}"><span class="pt-dk-av" style="--c:${a.S.mark(x).c};color:${a.W ? a.W.ink(a.S.mark(x).c) : '#fff'}">${a.S.avatar(x) ? `<img src="${esc(a.S.avatar(x))}" alt="">` : esc(a.S.mark(x).ch)}</span><span class="pt-dk-tx"><b>${esc(a.S.label(x))}${x.id === a.state.acc ? ' ✓' : ''}</b><small>${x.type === 'brand' ? L('Marka', 'Brand') : L('Kişisel', 'Personal')}</small></span></button>`).join('');

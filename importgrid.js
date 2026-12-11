@@ -11,7 +11,7 @@ window.PT_STORE_URL = window.PT_STORE_URL || '';
   async function share(blob, name, text){ const file = new File([blob], name, { type: blob.type });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })){ await navigator.share({ files: [file], text }); return 'shared'; } } catch(e){ if (e && e.name === 'AbortError') return 'cancel'; }
     /* phones without a share sheet (in-app browsers, http): show the card big to long-press and save */
-    if (matchMedia('(pointer:coarse)').matches){ sheet(`<img src="${URL.createObjectURL(blob)}" alt="">`, T('Karta basılı tut, “Fotoğraflar’a Kaydet”e dokun. Sonra story’de paylaş.','Press and hold the card, then tap “Save to Photos”. Share it to your story from there.')); return 'done'; }
+    if (matchMedia('(pointer:coarse)').matches){ sheet(`<img src="${URL.createObjectURL(blob)}" alt="">`, T('Karta basılı tut, “Fotoğraflar’a Kaydet”e dokun. Sonra hikayede paylaş.','Press and hold the card, then tap “Save to Photos”. Share it to your story from there.')); return 'done'; }
     const r = await PTSave.save(name, blob); PTSave.say(r, T('Kart','Card')); return r === 'declined' ? 'cancel' : 'done'; }
   function sheet(inner, note){ let s = document.getElementById('pt-sheet');
     /* its own <dialog>, so it opens in the top layer above the grid-check modal */
@@ -46,11 +46,11 @@ window.PT_STORE_URL = window.PT_STORE_URL || '';
   async function show(){ if (!last) return; const n = last.tiles.length;
     const sw = (k, label, col) => `<button class="m-gc-sw ${theme() === k ? 'on' : ''}" data-action="m-gc-theme" data-theme="${k}" aria-pressed="${theme() === k}"><i style="background:${col}"></i>${label}</button>`;
     modal(T('grid puanın.','grid check.'), `<div class="m-gc">
-      <div class="m-gc-card"><img id="m-gc-img" alt="${T('Story kartı','Story card')}"></div>
+      <div class="m-gc-card"><img id="m-gc-img" alt="${T('Hikaye kartı','Story card')}"></div>
       <div class="m-gc-sws" role="group" aria-label="${T('Kart rengi','Card colour')}">${sw('pink', T('Pembe','Pink'), '#F5CCD6')}${sw('cream', T('Krem','Cream'), '#EFE9DF')}${sw('black', T('Siyah','Black'), '#121211')}</div>
-      <p class="m-gc-meta">${GC.verdict(last.score)} ${T(`${Math.min(9, n)} post okundu.`, `${Math.min(9, n)} posts read.`)}</p>
+      <p class="m-gc-meta">${GC.verdict(last.score)} ${T(`${Math.min(9, n)} gönderi okundu.`, `${Math.min(9, n)} posts read.`)}</p>
       ${n < 9 ? `<button class="m-gc-more" data-action="m-gc-more">${T(`9’a tamamla: biraz aşağı kaydırıp bir ekran görüntüsü daha ekle`, `Complete 9: scroll a little and add one more screenshot`)}</button>` : ''}
-      <div class="m-gc-pair">${action('m-gc-card', T('Story’de paylaş','Share to story'), 'pill solid')}${action('m-gc-dare', T('Meydan oku','Challenge'), 'pill')}</div>
+      <div class="m-gc-pair">${action('m-gc-card', T('Hikayede paylaş','Share to story'), 'pill solid')}${action('m-gc-dare', T('Meydan oku','Challenge'), 'pill')}</div>
       ${imported().length ? '' : action('m-gc-keep', T('Bunlar paylaştıklarım: grid’ime ekle','These are my posts: add to my grid'), 'text-button m-gc-keep')}
       <p class="small muted m-gc-foot">${T('Puan ışık, ton ve ritimden hesaplanır; Instagram hesabına bağlanmaz.','The score comes from light, tone and rhythm; it never connects to your Instagram account.')}</p></div>`);
     const u = await makeCard(), img = document.getElementById('m-gc-img'); if (img && u) img.src = u; }
@@ -58,10 +58,10 @@ window.PT_STORE_URL = window.PT_STORE_URL || '';
   function keep(){ if (!last) return; const ids = last.tiles.map(s => { const id = 'ig' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random());
       state.photos.push({ id, src: s, type: 'unknown', selected: true, locked: true, posted: true, imported: true, important: false, zoom: 1, title: 'Instagram' }); return id; });
     const order = simpleIds().filter(id => !ids.includes(id)); state.simpleOrder = [...order, ...ids]; save(); closeModal(); render();
-    toast(T(`${ids.length} paylaşılmış post grid’inin altına eklendi ve yerine kilitlendi. Yeni planların artık gerçek feed’inle birlikte kontrol ediliyor.`, `${ids.length} posted photos were added under your grid and locked in place. New plans are now checked against your real feed.`)); }
+    toast(T(`${ids.length} paylaşılmış gönderi grid’inin altına eklendi ve yerine kilitlendi. Yeni planların artık gerçek akışınla birlikte kontrol ediliyor.`, `${ids.length} posted photos were added under your grid and locked in place. New plans are now checked against your real feed.`)); }
 
   function cta(){ if (imported().length) return '';
-    return `<button class="m-import" data-action="m-shot"><span><b>${T('Instagram grid’ini ekle','Add your Instagram grid')}</b><small>${T('Profil ekran görüntüsünden puan, vibe ve story kartı.','Score, vibe and a story card from a profile screenshot.')}</small></span><span aria-hidden="true">›</span></button>`; }
+    return `<button class="m-import" data-action="m-shot"><span><b>${T('Instagram grid’ini ekle','Add your Instagram grid')}</b><small>${T('Profil ekran görüntüsünden puan, hava ve hikaye kartı.','Score, vibe and a story card from a profile screenshot.')}</small></span><span aria-hidden="true">›</span></button>`; }
   /* your real feed always sits under everything new, like on instagram */
   const _ids = simpleIds; simpleIds = function(){ const ids = _ids(), imp = ids.filter(id => simplePhoto(id)?.imported); if (!imp.length) return ids;
     const out = [...ids.filter(id => !imp.includes(id)), ...imp]; state.simpleOrder = out; return out; };

@@ -15,9 +15,9 @@
     const cap = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('sample') : null;
     if (!cap) return null;
     return { json: async (prompt, opts) => {
-      if (!state.aiConsent){ if (!state.aiHintShown){ state.aiHintShown = true; save(); hint(T('AI etiketleme kapalı. Açmak için Ayarlar > Gizlilik.','AI tagging is off. Turn it on in Settings > Privacy.')); } return { tags: [] }; }
+      if (!state.aiConsent){ if (!state.aiHintShown){ state.aiHintShown = true; save(); hint(T('yapay zekâ etiketleme kapalı. Açmak için Ayarlar > Gizlilik.','AI tagging is off. Turn it on in Settings > Privacy.')); } return { tags: [] }; }
       const n = parseInt((String(prompt).match(/shows (\d+) photos/) || [])[1], 10) || 1;
-      if (C.left() < n){ hint(T(`Bu ayki AI kredin bitti (${C.limit()}). Türleri kendin seçebilir ya da Pro’ya geçebilirsin.`, `You’ve used this month’s AI credits (${C.limit()}). Pick types yourself or go Pro.`)); return { tags: [] }; }
+      if (C.left() < n){ hint(T(`Bu ayki yapay zekâ kredin bitti (${C.limit()}). Türleri kendin seçebilir ya da Pro’ya geçebilirsin.`, `You’ve used this month’s AI credits (${C.limit()}). Pick types yourself or go Pro.`)); return { tags: [] }; }
       const r = await cap.json(prompt, opts); const got = r && Array.isArray(r.tags) ? Math.min(n, r.tags.length) : 0; if (got) C.spend(got); return r; } };
   };
 })();

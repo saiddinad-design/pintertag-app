@@ -964,3 +964,10 @@ body.dark .cl-oa{border-color:#333}body.dark .cl-oa-apple{background:#fff;color:
 #pt-restore .pt-r-bar i{display:block;height:100%;background:currentColor;transition:width .25s}
 #pt-restore small{font-size:13px;opacity:.7}
 #pt-restore .pt-r-note{opacity:.5}
+/* phone header: the client link sits next to the account name, one tap away */
+.simple-profile .pt-acc-head,.pt-acc-head{grid-column:1;grid-row:1;display:flex;align-items:center;gap:10px;min-width:0;margin:0;font-size:inherit;line-height:normal}
+.pt-acc-head .pt-acc-title{min-width:0;flex:0 1 auto}
+.pt-acc-head .pt-acc-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-acc-link{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:99px;font-size:13px;font-weight:600;color:var(--ink);background:transparent;white-space:nowrap}
+.pt-acc-link.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (max-width:360px){.pt-acc-link span{display:none}.pt-acc-link{padding:0 9px}}

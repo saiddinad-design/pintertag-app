@@ -20,7 +20,7 @@
       ${p.name ? `<div class="pt-ig-name">${esc(p.name)}</div>` : ''}
       ${p.bio ? `<div class="pt-ig-bio">${esc(p.bio)}</div>` : ''}
       ${p.link ? `<div class="pt-ig-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>${esc(linkText(p.link))}</div>` : ''}
-      ${empty ? `<p class="pt-ig-empty">${T('Fotoğrafını, bio’nu ve öne çıkanlarını ekle; profilin paylaşmadan önce nasıl duracağını gör.','Add your photo, bio and highlights to see your whole profile before you post.')}</p>` : ''}
+      ${empty ? `<p class="pt-ig-empty">${T('Fotoğrafını, biyografini ve öne çıkanlarını ekle; profilin paylaşmadan önce nasıl duracağını gör.','Add your photo, bio and highlights to see your whole profile before you post.')}</p>` : ''}
       ${hl.length ? `<div class="pt-ig-hls">${hl.map(h => `<span class="pt-ig-hl"><i>${cover(h.cover)}</i><small>${esc(h.title || '')}</small></span>`).join('')}</div>` : ''}
       ${action('pt-ig-edit', empty ? T('Profilini ekle','Add your profile') : T('Profili düzenle','Edit profile'), 'pt-ig-btn')}
     </section>`;
@@ -35,7 +35,7 @@
       <button class="pt-ige-avatar" data-action="pt-ige-avatar">${avatarHtml(d.avatar)}<span>${d.avatar ? T('Fotoğrafı değiştir','Change photo') : T('Profil fotoğrafı ekle','Add profile photo')}</span></button>
       <label class="control-label" for="pt-ige-user">${T('Kullanıcı adı','Username')}</label><input id="pt-ige-user" class="field" maxlength="30" value="${esc(d.user)}" placeholder="${esc(state.campaign?.name || 'pintertag')}" autocapitalize="off" autocorrect="off" spellcheck="false">
       <label class="control-label" for="pt-ige-name">${T('Ad','Name')}</label><input id="pt-ige-name" class="field" maxlength="30" value="${esc(d.name)}">
-      <label class="control-label" for="pt-ige-bio">${T('Bio','Bio')} <span class="muted" id="pt-ige-count">${d.bio.length}/${BIO_MAX}</span></label><textarea id="pt-ige-bio" class="field" rows="4" maxlength="${BIO_MAX}">${esc(d.bio)}</textarea>
+      <label class="control-label" for="pt-ige-bio">${T('Biyografi','Bio')} <span class="muted" id="pt-ige-count">${d.bio.length}/${BIO_MAX}</span></label><textarea id="pt-ige-bio" class="field" rows="4" maxlength="${BIO_MAX}">${esc(d.bio)}</textarea>
       <label class="control-label" for="pt-ige-link">${T('Bağlantı','Link')}</label><input id="pt-ige-link" class="field" inputmode="url" autocapitalize="off" value="${esc(d.link)}" placeholder="pintertag.com">
       <div class="pt-ige-two"><div><label class="control-label" for="pt-ige-f">${T('Takipçi','Followers')}</label><input id="pt-ige-f" class="field" maxlength="9" value="${esc(d.followers)}" placeholder="7.985"></div>
         <div><label class="control-label" for="pt-ige-g">${T('Takip','Following')}</label><input id="pt-ige-g" class="field" maxlength="9" value="${esc(d.following)}" placeholder="312"></div></div>
