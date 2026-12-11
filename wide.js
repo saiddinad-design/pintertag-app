@@ -25,7 +25,7 @@
     const accs = sum.rows.map(r => { const on = r.a.id === state.acc;
       const sub = [r.n ? T(`${r.n} kare`, `${r.n} photos`) : T('Boş', 'Empty'), r.week ? T(`bu hafta ${r.week}`, `${r.week} this week`) : ''].filter(Boolean).join(' · ');
       return `<button class="pd-acc${on ? ' on' : ''}" data-action="pt-acc-go" data-id="${esc(r.a.id)}" aria-current="${on}">
-        <span class="pd-av">${face(r.a)}</span><span class="pd-txt"><b>${esc(S().label(r.a))}</b><small>${sub}</small></span>${r.today.length ? `<i class="pd-badge">${r.today.length}</i>` : ''}</button>`; }).join('');
+        <span class="pd-av">${face(r.a)}</span><span class="pd-txt"><b>${esc(S().label(r.a))}${window.PTClient && PTClient.has(r.a.id) ? ` <i class="pd-cl" title="${T('Müşteri linki açık', 'Client link on')}">🔗</i>` : ''}</b><small>${sub}</small></span>${r.today.length ? `<i class="pd-badge">${r.today.length}</i>` : ''}</button>`; }).join('');
     const tod = today.length ? today.map(t => { const d = S().dataOf(t.a.id), st = W() ? W().statusOf(photoOf(d, t.p.photos[0]) || { id: t.p.photos[0] }, d) : null;
       return `<button class="pd-today" data-action="pt-cal-open" data-acc="${esc(t.a.id)}" data-id="${esc(t.p.photos[0])}" data-plan="${esc(t.p.id)}">
         <span class="pd-th" data-th="${esc(t.a.id)}|${esc(t.p.photos[0])}">${face(t.a)}</span>
@@ -116,6 +116,7 @@
             <div class="pd-menu"><button class="pd-icon" data-pd-menu aria-haspopup="true" aria-expanded="false" aria-label="${T('Daha fazla', 'More')}">⋯</button>
               <div class="pd-pop" role="menu" hidden>
                 <button role="menuitem" data-action="s-arrange"${n < 2 ? ' disabled' : ''}>${T('Benim için düzenle', 'Arrange for me')}</button>
+                <button role="menuitem" data-action="pt-cl-open" data-id="${esc(a.id)}">🔗 ${T('Müşteri linki', 'Client link')}${window.PTClient && PTClient.has(a.id) ? ' · ' + T('açık', 'on') : ''}</button>
                 <button role="menuitem" data-action="pt-ig-edit">${T('Profili düzenle', 'Edit profile')}</button>
                 <button role="menuitem" data-action="pt-acc-edit" data-id="${esc(a.id)}">${T('Hesap ayarları', 'Account settings')}</button>
               </div></div></div>
