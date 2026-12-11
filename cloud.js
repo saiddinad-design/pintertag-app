@@ -30,7 +30,13 @@
     else if (Array.isArray(x)) x.forEach(v => refs(v, out)); else if (x && typeof x === 'object') for (const k in x) refs(x[k], out); return out; }
   function photoIds(d){ const ids = new Set(); const add = arr => (arr || []).forEach(p => { if (p && p.id && !/^sample\d+$/.test(p.id)) ids.add(String(p.id)); });
     add(d.photos); add(d.storyMedia); for (const k in (d.spaces || {})){ add(d.spaces[k].photos); add(d.spaces[k].storyMedia); } return ids; }
-  const safe = k => String(k).replace(/[^A-Za-z0-9._-]/g, c => '~' + c.charCodeAt(0).toString(16));
+  /* storage accepts short names of plain characters only: keep such keys as they are (so files already uploaded keep
+     their names) and turn any other key into a short fixed name, the same on every device */
+  const hash = (str, seed) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+    for (let i = 0; i < str.length; i++){ const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0'); };
+  const safe = k => { k = String(k); return /^[A-Za-z0-9._-]{1,100}$/.test(k) ? k : 'h-' + hash(k, 1) + hash(k, 2) + (/:orig$/.test(k) ? '-orig' : ''); };
   const pathOf = (uid, k) => uid + '/' + safe(k);
   const hasOwn = d => (d.plans || []).length > 0 || [...photoIds(d)].length > 0;
   const toBlob = v => v instanceof Blob ? Promise.resolve(v) : fetch(v).then(r => r.blob());
