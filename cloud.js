@@ -48,6 +48,8 @@
     return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0'); };
   const safe = k => { k = String(k); return /^[A-Za-z0-9._-]{1,100}$/.test(k) ? k : 'h-' + hash(k, 1) + hash(k, 2) + (/:orig$/.test(k) ? '-orig' : ''); };
   const pathOf = (uid, k) => uid + '/' + safe(k);
+  /* the database writes times as +00:00, the app as Z: compare the moments, not the text */
+  const sameTime = (a, b) => !!a && !!b && Date.parse(a) === Date.parse(b);
   const linked = () => { const m = meta(); return !!user && (m.linked === user.id || (m.linked === undefined && m.uid === user.id)); };
   const link = () => setMeta({ linked: user.id });
   const countOf = d => photoIds(d || {}).size;
@@ -113,9 +115,9 @@
       const local = snapshot(), localHas = hasOwn(local), cloudHas = hasOwn(row.data || {});
       const nLocal = countOf(local), nCloud = countOf(row.data);
       /* the account's copy is newer: take it, unless this device holds clearly more photos (then ask) */
-      if (mine && !m.dirty){ if (row.updated_at === m.at){ link(); schedule(500); return; }
+      if (mine && !m.dirty){ if (sameTime(row.updated_at, m.at)){ link(); schedule(500); return; }
         if (nLocal > nCloud){ choose(row); return; } await restore(row); link(); return; }
-      if (!localHas || (mine && row.updated_at === m.at)){ await restore(row); link(); if (cloudHas) say(tr('Planın geri geldi.', 'Your plan is back.')); return; }
+      if (!localHas || (mine && sameTime(row.updated_at, m.at))){ await restore(row); link(); if (cloudHas) say(tr('Planın geri geldi.', 'Your plan is back.')); return; }
       if (!cloudHas){ await push(true); link(); return; }
       choose(row);
     } catch (e) { status = 'error'; lastErr = '[sync] ' + String(e && (e.message || e.error || e.statusCode) || e); try { console.error('pt cloud', e); } catch(_) {} paint(); }
@@ -242,7 +244,7 @@
       if (restoring && /^cl-(sync|out|take)/.test(a)){ say(tr('Hesabın geri yükleniyor, biraz bekle.', 'Your account is still coming back, one moment.')); return; }
       if (a === 'cl-sync'){ const mk = document.getElementById('cl-mk'); if (mk) setMeta({ marketing: mk.checked });
         /* Back up now never overwrites a fuller copy in the account without asking */
-        const row = await fetchRow(); if (row && countOf(row.data) > countOf(snapshot()) && row.updated_at !== meta().at){ choose(row); return; }
+        const row = await fetchRow(); if (row && countOf(row.data) > countOf(snapshot()) && !sameTime(row.updated_at, meta().at)){ choose(row); return; }
         await push(true); say(status === 'ok' ? tr('Yedeklendi.', 'Backed up.') : tr('Yedeklenemedi.', 'Backup failed.')); }
       /* signing out leaves nothing behind on this device: the plan is backed up first, then this device is cleared.
          If the backup cannot be confirmed, nothing is cleared until the person decides. */
