@@ -112,6 +112,7 @@
       <input id="pt-acc-name" class="field" maxlength="30" required autocapitalize="off" autocorrect="off" spellcheck="false" value="${a ? esc(a.name || label(a)) : ''}" placeholder="${tr('örn. markanın kullanıcı adı', 'e.g. the brand’s username')}">
       <div class="control-label">${tr('Hesap türü', 'Account type')}</div>${seg(t)}
       <p class="small muted">${tr('Tür, grid önerisini belirler: marka için ürün ve detay, kişisel için portre ve an.', 'The type sets the grid plan: product and detail for brands, portrait and moments for personal.')}</p>
+      ${!isNew && window.PTClient ? `<button type="button" class="pill wide pt-acc-client" data-action="pt-cl-open" data-id="${esc(a.id)}">🔗 ${PTClient.has(a.id) ? tr('Müşteri linki · açık', 'Client link · on') : tr('Müşteri linki oluştur', 'Create a client link')}</button>` : ''}
       <div class="actions"><button class="pill solid" type="submit">${isNew ? tr('Hesabı ekle', 'Add account') : tr('Kaydet', 'Save')}</button>${action('pt-acc-open', tr('Geri', 'Back'), 'pill')}</div>
       ${!isNew && all().length > 1 ? action('pt-acc-del', tr('Bu hesabı sil', 'Delete this account'), 'text-button wide pt-acc-delbtn', `data-id="${esc(a.id)}" type="button"`) : ''}</form>`);
   }

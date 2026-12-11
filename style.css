@@ -873,3 +873,13 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pt-due-banner .pill{background:var(--bg);color:var(--ink);border:0;padding:8px 16px;min-height:0}
 .pt-due-x{border:0;background:none;color:inherit;font-size:20px;width:30px;height:30px;cursor:pointer}
 .pt-notify-on{display:block;margin-top:8px}
+
+/* client link */
+.pt-cl-acc{font-weight:650;margin:0 0 6px}
+.pt-cl .muted{line-height:1.55}
+.pt-cl-link .field{width:100%;font-size:12.5px;margin:6px 0 10px}
+.pt-cl-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pt-cl-row .pill{text-decoration:none;display:inline-flex;align-items:center}
+.pt-cl .danger{color:#B3261E;margin-top:6px}
+.pt-acc-client{margin:6px 0 2px}
+.pd-cl{font-style:normal;font-size:11px;margin-left:3px}
