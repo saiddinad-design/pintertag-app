@@ -42,19 +42,19 @@
       return await new Promise(res => c.toBlob(x => res(x || b), 'image/jpeg', .9)); } catch(_) { return b; } }
 
   /* ---------- push: files first, then the plan ---------- */
-  async function push(){ if (!user) return; if (busy){ again = true; return; } busy = true; status = 'saving'; paint();
+  async function push(){ if (!user) return; if (busy){ again = true; return; } busy = true; status = 'saving'; paint(); let step = 'photos';
     try { const uid = user.id, d = snapshot(), m = meta(), up = new Set(m.uid === uid ? (m.up || []) : []);
       for (const k of refs(d)){ if (up.has(k)) continue; const v = await PTStore.get(k); if (!v) continue;
         const { error } = await sb.storage.from('photos').upload(pathOf(uid, k), await toBlob(v), { upsert: true, contentType: 'image/jpeg' });
         if (error) throw error; up.add(k); setMeta({ uid, up: [...up] }); }
-      for (const id of photoIds(d)){ const k = id + ':orig'; if (up.has(k)) continue; const b = window.PTHQ && await PTHQ.get(id); if (!b){ up.add(k); continue; }
+      step = 'originals'; for (const id of photoIds(d)){ const k = id + ':orig'; if (up.has(k)) continue; const b = window.PTHQ && await PTHQ.get(id); if (!b){ up.add(k); continue; }
         const { error } = await sb.storage.from('photos').upload(pathOf(uid, k), await shrink(b), { upsert: true, contentType: 'image/jpeg' });
         if (error) throw error; up.add(k); setMeta({ uid, up: [...up] }); }
-      const row = { user_id: uid, data: d, updated_at: new Date().toISOString() };
+      step = 'plan ' + Math.round(JSON.stringify(d).length / 1024) + 'KB'; const row = { user_id: uid, data: d, updated_at: new Date().toISOString() };
       if (typeof m.marketing === 'boolean') row.marketing = m.marketing;
       const { error } = await sb.from('pt_state').upsert(row); if (error) throw error;
       setMeta({ uid, up: [...up], at: row.updated_at, dirty: false }); status = 'ok'; lastErr = '';
-    } catch (e) { status = 'error'; lastErr = String(e && (e.message || e.error) || e); }
+    } catch (e) { status = 'error'; lastErr = '[' + (step || 'push') + '] ' + String(e && (e.message || e.error || e.statusCode) || e); try { console.error('pt cloud', e); } catch(_) {} }
     finally { busy = false; paint(); if (again){ again = false; schedule(1500); } } }
   function schedule(ms = 4000){ if (!user) return; clearTimeout(timer); timer = setTimeout(push, ms); }
 
@@ -83,7 +83,7 @@
       if (!localHas || (mine && row.updated_at === m.at)){ await restore(row); if (cloudHas) say(tr('Planın geri geldi.', 'Your plan is back.')); return; }
       if (!cloudHas){ await push(); return; }
       choose(row);
-    } catch (e) { status = 'error'; lastErr = String(e && e.message || e); paint(); }
+    } catch (e) { status = 'error'; lastErr = '[sync] ' + String(e && (e.message || e.error || e.statusCode) || e); try { console.error('pt cloud', e); } catch(_) {} paint(); }
     finally { /* after sign in: bring back any photo this device has lost from the backup */
     try { if ((state.photos || []).some(p => p.lost) && await PTStore.hydrate(state)){ save(); render(); } } catch(_) {} } }
   function choose(row){ const when = new Date(row.updated_at).toLocaleString(state.lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -115,7 +115,7 @@
       <p class="cl-note">${tr('Şifre yok, ücret yok. Devam edersen ', 'No password, no fee. By continuing you accept the ')}<button type="button" class="cl-link" data-action="m-legal" data-doc="terms">${tr('Kullanım Koşulları', 'Terms')}</button>${tr('’nı kabul edersin. Verilerinin nasıl işlendiği: ', '. How we handle your data: ')}<button type="button" class="cl-link" data-action="m-legal" data-doc="privacy">${tr('Gizlilik Politikası', 'Privacy Policy')}</button>.</p></form>`); }
   function stateLine(){ const m = meta();
     if (status === 'saving' || status === 'loading') return tr('Yedekleniyor…', 'Backing up…');
-    if (status === 'error') return tr('Yedeklenemedi. İnternetini kontrol et.', 'Backup failed. Check your connection.');
+    if (status === 'error') return tr('Yedeklenemedi', 'Backup failed') + (lastErr ? ' · ' + String(lastErr).slice(0, 140) : tr('. İnternetini kontrol et.', '. Check your connection.'));
     if (m.at) return tr('Yedeklendi · ', 'Backed up · ') + new Date(m.at).toLocaleTimeString(state.lang === 'tr' ? 'tr-TR' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
     return tr('Bağlandı', 'Connected'); }
   function paint(){ const s = document.querySelector('#modal[open] .cl-state'); if (s) s.textContent = stateLine(); card(); }
