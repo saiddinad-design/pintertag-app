@@ -2,21 +2,23 @@
    the plan, order and settings stay in localStorage with a short reference per photo. */
 (function(root){
   const KEY = 'pintertag-demo-v1', REF = 'idb:';
-  let dbp = null; const known = new Set();
+  let dbp = null, down = 0; const known = new Set(), mem = new Map();
   /* the device database must never hang the app: an open that does not answer within 4 s gives up (the photo then comes
      from the cloud copy), and this tab lets go of the database when another tab asks for it, so no tab can block another */
-  const db = () => dbp || (dbp = new Promise((res, rej) => { let done = false; const fail = e => { if (done) return; done = true; dbp = null; rej(e || new Error('idb')); };
+  const db = () => dbp || (Date.now() < down ? Promise.reject(new Error('idb down')) : (dbp = new Promise((res, rej) => { let done = false; const fail = e => { if (done) return; done = true; dbp = null; down = Date.now() + 15000; rej(e || new Error('idb')); };
     const t = setTimeout(() => fail(new Error('idb timeout')), 4000);
     try { const r = indexedDB.open('pintertag-photos', 1);
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('img')) r.result.createObjectStore('img'); };
       r.onsuccess = () => { const d = r.result; d.onversionchange = () => { try { d.close(); } catch(_) {} dbp = null; }; d.onclose = () => { dbp = null; };
         if (done){ try { d.close(); } catch(_) {} return; } done = true; clearTimeout(t); res(d); };
-      r.onerror = () => { clearTimeout(t); fail(r.error); }; } catch (e) { clearTimeout(t); fail(e); } }));
+      r.onerror = () => { clearTimeout(t); fail(r.error); }; } catch (e) { clearTimeout(t); fail(e); } })));
+  /* previews are also kept in memory for this visit, so a slow or busy device database never leaves a tile empty */
+  const remember = (k, v) => { if (typeof v === 'string' && v.length < 3e6) mem.set(k, v); };
   const within = (p, ms, v) => Promise.race([p, new Promise(res => setTimeout(() => res(v), ms))]);
-  const put = (k, v) => within(db().then(d => new Promise(res => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').put(v, k); tx.oncomplete = () => { known.add(k); res(true); }; tx.onerror = tx.onabort = () => res(false); })).catch(() => false), 8000, false);
-  const get = k => within(db().then(d => new Promise(res => { const q = d.transaction('img').objectStore('img').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); })).catch(() => undefined), 6000, undefined);
+  const put = (k, v) => (remember(k, v), within(db().then(d => new Promise(res => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').put(v, k); tx.oncomplete = () => { known.add(k); res(true); }; tx.onerror = tx.onabort = () => res(false); })).catch(() => false), 8000, false));
+  const get = k => mem.has(k) ? Promise.resolve(mem.get(k)) : within(db().then(d => new Promise(res => { const q = d.transaction('img').objectStore('img').get(k); q.onsuccess = () => { remember(k, q.result); res(q.result); }; q.onerror = () => res(undefined); })).catch(() => undefined), 6000, undefined);
   /* empty the database without deleting it (a delete waits for every open tab and can block the app) */
-  const clear = () => within(db().then(d => new Promise(res => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').clear(); tx.oncomplete = () => { known.clear(); res(true); }; tx.onerror = tx.onabort = () => res(false); })).catch(() => false), 5000, false);
+  const clear = () => (mem.clear(), within(db().then(d => new Promise(res => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').clear(); tx.oncomplete = () => { known.clear(); mem.clear(); res(true); }; tx.onerror = tx.onabort = () => res(false); })).catch(() => false), 5000, false));
   const FIELDS = ['src', 'cropSource'];
   const slimItem = (p, pending) => { if (!p || typeof p !== 'object') return p; const o = { ...p };
     for (const f of FIELDS){ const v = o[f]; if (typeof v === 'string' && v.startsWith('data:')){ const k = p.id + ':' + f + ':' + v.length + ':' + v.slice(-24);
