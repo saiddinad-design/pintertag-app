@@ -1016,3 +1016,17 @@ body.dark .cl-center .cl-logo{filter:invert(1)}
 .pt-tag-new{border:1px dashed var(--line);border-radius:99px;background:none;color:var(--muted);font:inherit;font-size:13px;padding:7px 12px;cursor:pointer}
 .pt-month{font-weight:600;color:inherit}
 .pt-month.full{text-decoration:underline;text-underline-offset:3px}
+/* posting to Instagram: one tap, then the final tap in Instagram */
+.ig-post{display:grid;gap:14px}
+.ig-thumbs{display:flex;gap:6px}
+.ig-thumbs img{width:64px;aspect-ratio:4/5;object-fit:cover;border-radius:8px;background:var(--soft)}
+.ig-thumbs span{align-self:center;font-size:13px;color:var(--muted)}
+.ig-acc{margin:0;font-size:14px;color:var(--muted)}
+.ig-acc b{color:var(--ink)}
+.ig-steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.45;color:var(--muted)}
+.ig-steps b{color:var(--ink)}
+.ig-cap{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.ig-cap summary{cursor:pointer;font-weight:600}
+.ig-cap p{margin:8px 0 0;white-space:normal;color:var(--muted)}
+.ig-actions{display:grid;gap:10px}
+.ig-actions .text-button{justify-self:center}
