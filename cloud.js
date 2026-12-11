@@ -85,7 +85,7 @@
     for (const id of photoIds(d)){ const k = id + ':orig'; up.add(k); if (window.PTHQ && await PTHQ.get(id)) continue;
       const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, b); }
     try { const prev = localStorage.getItem(LS); if (prev && countOf(JSON.parse(prev)) > 0) localStorage.setItem(LS + '-before-restore', prev); } catch(_) {}
-    const keep = {}; ['lang', 'theme'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
+    const keep = {}; ['lang', 'theme', 'guest', 'account', 'remembered'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
     Object.keys(state).forEach(k => { if (!['lang', 'theme', 'view'].includes(k)) delete state[k]; });
     Object.assign(state, { photos: [], plans: [], result: [], before: [], recipes: [] }, d, keep);
     try { await PTStore.hydrate(state); } catch(_) {}
@@ -140,7 +140,7 @@
       google.accounts.id.initialize({ client_id: GOOGLE_CID, nonce: hashed, ux_mode: 'popup', itp_support: true, use_fedcm_for_button: true,
         callback: async r => { try { await client(); setMeta({ consent: Date.now(), welcomed: 1 });
           const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: r.credential, nonce: rawNonce }); if (error) throw error;
-          document.querySelectorAll('.pt-welcome').forEach(x => x.remove()); closeModal(); say(tr('Google ile giriş yapıldı.', 'Signed in with Google.'));
+          document.querySelectorAll('.pt-welcome').forEach(x => x.remove()); state.guest = true; document.getElementById('pt-onb')?.remove(); document.body.classList.remove('pt-onb-open'); closeModal(); say(tr('Google ile giriş yapıldı.', 'Signed in with Google.'));
         } catch (err) { say(tr('Google ile olmadı, e-postayla dene.', 'Google sign-in didn’t work; try email.')); } } });
       slots.forEach(el => { el.dataset.done = '1'; const w = Math.min(400, Math.max(200, Math.round(el.getBoundingClientRect().width || 320)));
         google.accounts.id.renderButton(el, { type: 'standard', theme: document.body.classList.contains('dark') ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: w, locale: state.lang === 'tr' ? 'tr' : 'en' }); });
@@ -162,7 +162,7 @@
         <button class="pt-w-skip" data-action="cl-w-skip">${tr('Hesapsız dene', 'Try without an account')}</button></div>
       <small>${p && (p.google || p.apple) ? tr('Devam edersen planının AB’deki (İrlanda) sunucuda yedeklenmesine rıza vermiş ve ', 'By continuing you agree that your plan is backed up on a server in the EU (Ireland) and accept the ') : tr('Hesap açarsan ', 'If you sign up you accept the ')}<button class="cl-link" data-action="m-legal" data-doc="terms">${tr('Kullanım Koşulları', 'Terms')}</button>${tr('’nı kabul etmiş olursun.', '.')}</small></div>`; };
     paintW(null); document.body.appendChild(w); enabled().then(p => { if (document.body.contains(w)) paintW(p); }); }
-  const closeWelcome = () => { setMeta({ welcomed: 1 }); document.querySelectorAll('.pt-welcome').forEach(x => x.remove()); };
+  const closeWelcome = () => { setMeta({ welcomed: 1 }); if (!state.account){ state.guest = true; try { save(); } catch(_) {} } document.querySelectorAll('.pt-welcome').forEach(x => x.remove()); };
   setTimeout(welcome, 400);
 
   function sheet(){ const m = meta(); if (!mode) mode = m.last ? 'in' : 'up';
@@ -257,7 +257,7 @@
         if (error) throw error; sentTo = email; sheet(); setTimeout(() => document.querySelector('.cl-code')?.focus(), 60); }
       if (f.id === 'cl-code-form'){ const token = f.elements.code.value.replace(/\D/g, '');
         const { error } = await sb.auth.verifyOtp({ email: sentTo, token, type: 'email' }); if (error) throw error;
-        sentTo = ''; closeModal(); say(tr('Giriş yapıldı.', 'Signed in.')); }
+        sentTo = ''; closeModal(); state.guest = true; document.getElementById('pt-onb')?.remove(); document.body.classList.remove('pt-onb-open'); say(tr('Giriş yapıldı.', 'Signed in.')); }
     } catch (err) { const msg = String(err && err.message || err);
       say(/rate|seconds|too many/i.test(msg) ? tr('Çok sık denendi. Biraz bekleyip tekrar dene.', 'Too many tries. Wait a moment and try again.')
         : /expired|invalid|token/i.test(msg) ? tr('Kod hatalı ya da süresi geçmiş.', 'The code is wrong or expired.') : tr('Olmadı: ', 'Didn’t work: ') + msg);

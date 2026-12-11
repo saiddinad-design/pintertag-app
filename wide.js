@@ -5,7 +5,7 @@
    Phones, tablets and narrow windows keep the app exactly as it is. */
 (function(){
   const main = document.getElementById('main'); if (!main || typeof simpleGrid !== 'function') return;
-  const mq = matchMedia('(min-width:760px) and (hover:hover) and (pointer:fine)');
+  const mq = matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)');
   const q = new URLSearchParams(location.search);
   const isWide = () => mq.matches && q.get('pt-frame') !== '1' && q.get('legacy') !== '1';
   const S = () => window.PTSpaces, W = () => window.PTWork;

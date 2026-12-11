@@ -105,9 +105,8 @@
     if (step === 'signup'){ onb.innerHTML = `<div class="pt-onb-in pt-onb-welcome"><button class="pt-onb-back" data-action="m-onb" data-step="welcome" aria-label="${T('Geri','Back')}">‹</button>
       <h1 class="pt-onb-mid">${pendingKeep ? T('grid’ini kaydet.','save your grid.') : T('giriş yap.','log in.')}</h1><p class="pt-onb-sub">${pendingKeep ? T('Puanın ve kareler hesabına eklenecek. Daha önce girdiysen aynı e-postayla gir; içeriklerin geri gelir.','Your score and posts go into your account. Been here before? Use the same email and your content comes back.') : T('Hesap aç ya da daha önce kullandığın e-postayla gir; içeriklerin geri gelir.','Create an account or use the email you used before; your content comes back.')}</p>
       <div class="pt-onb-actions">
-      <button class="pt-sso apple" data-action="m-onb-sso" data-p="Apple"><span aria-hidden="true"></span>${T('Apple ile devam et','Continue with Apple')}<em>${T('yakında','soon')}</em></button>
-      <button class="pt-sso" data-action="m-onb-sso" data-p="Google"><span aria-hidden="true" class="g">G</span>${T('Google ile devam et','Continue with Google')}<em>${T('yakında','soon')}</em></button>
-      <button class="pill solid wide" data-action="m-onb" data-step="email">${T('E-posta ile devam et','Continue with email')}</button></div>
+      <button class="pill solid wide" data-action="cl-w-up">${T('Hesap oluştur','Sign up')}</button>
+      <button class="pill wide" data-action="cl-w-in">${T('Giriş yap','Log in')}</button></div>
       <p class="pt-onb-legal">${T(`Devam ederek ${legalLink('terms','Kullanım Koşulları')}’nı kabul etmiş olursun. Verilerinin nasıl işlendiği: ${legalLink('privacy','Gizlilik Politikası')} · ${legalLink('kvkk','KVKK Aydınlatma Metni')}`, `By continuing you accept the ${legalLink('terms','Terms')}. How we handle your data: ${legalLink('privacy','Privacy Policy')} · ${legalLink('kvkk','KVKK notice')}`)}</p></div>`; return; }
     onb.innerHTML = `<div class="pt-onb-in pt-onb-welcome"><p class="pt-onb-brand"><img class="pt-onb-logo" src="assets/logo.png" alt="">pintertag</p>
       <h1>${T('grid’in kaç puan?','what does your grid score?')}</h1>
@@ -246,6 +245,10 @@
 
   /* ---------- start ---------- */
   sub(); expire();
-  if (!state.account && !state.guest && !testMode) setTimeout(() => onboard('welcome'), document.querySelector('.brand-launch') ? 700 : 0);
+  /* the first-run screen is only for someone brand new: never for a signed-in account or a device that already holds a plan */
+  const known = () => { try { if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)) || /access_token=/.test(location.hash)) return true; } catch(_) {}
+    return (state.photos || []).length > 0 || (state.accounts || []).length > 2 || Object.keys(state.spaces || {}).some(k => ((state.spaces[k] || {}).photos || []).length); };
+  if (!state.account && !state.guest && known()){ state.guest = true; try { save(); } catch(_) {} }
+  /* the first-run screen no longer opens by itself: the welcome screen (cloud.js) is the one way in */
   render();
 })();

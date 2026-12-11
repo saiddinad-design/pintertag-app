@@ -93,7 +93,7 @@
     </div>`;
   }
   function showPicked(){ const r = document.querySelector('#modal-body .pt-row'), c = r && r.querySelector('[aria-pressed="true"]');
-    if (c && (c.offsetLeft + c.offsetWidth > r.scrollLeft + r.clientWidth || c.offsetLeft < r.scrollLeft)) r.scrollLeft = c.offsetLeft - 22; }
+    if (r && getComputedStyle(r).flexWrap === 'wrap') return; if (c && (c.offsetLeft + c.offsetWidth > r.scrollLeft + r.clientWidth || c.offsetLeft < r.scrollLeft)){ const prev = c.previousElementSibling; r.scrollLeft = (prev ? prev.offsetLeft : c.offsetLeft) - 22; } }
   function refreshBlock(p){ const el = document.querySelector('#modal-body .pt-wf'), x = el && el.querySelector('.pt-row'), sl = x ? x.scrollLeft : 0;
     if (el) el.outerHTML = block(p); const n = document.querySelector('#modal-body .pt-row'); if (n) n.scrollLeft = sl; }
 
