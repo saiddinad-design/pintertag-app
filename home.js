@@ -41,7 +41,7 @@
       };
       const COPY = {
         'pt-carousel-open': [T('Kaydırmalı gönderi ve çekim','Carousel & shoot'), T('Kaydırmalı gönderiyi puanla, çekimden en iyisini seç.','Score a carousel, pick the best shot.')],
-        'm-shot': [T('Instagram grid’in','Your Instagram grid'), T('Ekran görüntüsünden puan ve hava.','Score and vibe from a screenshot.')],
+        'm-shot': [T('Instagram grid’in','Your Instagram grid'), T('Ekran görüntüsünden puan ve his.','Score and vibe from a screenshot.')],
         'pt-booth-open': [T('Kabin','Booth'), T('Tekli, 3’lü ya da 4’lü şerit.','Single, 3 or 4 frame strip.')],
         'pt-fit-open': [T('Grid’ime uyar mı?','Fits my grid?'), T('Paylaşmadan önce akışına bak.','See it on your feed before you post.')]
       };

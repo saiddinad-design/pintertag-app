@@ -61,7 +61,7 @@ window.PT_STORE_URL = window.PT_STORE_URL || '';
     toast(T(`${ids.length} paylaşılmış gönderi grid’inin altına eklendi ve yerine kilitlendi. Yeni planların artık gerçek akışınla birlikte kontrol ediliyor.`, `${ids.length} posted photos were added under your grid and locked in place. New plans are now checked against your real feed.`)); }
 
   function cta(){ if (imported().length) return '';
-    return `<button class="m-import" data-action="m-shot"><span><b>${T('Instagram grid’ini ekle','Add your Instagram grid')}</b><small>${T('Profil ekran görüntüsünden puan, hava ve hikaye kartı.','Score, vibe and a story card from a profile screenshot.')}</small></span><span aria-hidden="true">›</span></button>`; }
+    return `<button class="m-import" data-action="m-shot"><span><b>${T('Instagram grid’ini ekle','Add your Instagram grid')}</b><small>${T('Profil ekran görüntüsünden puan, his ve hikaye kartı.','Score, vibe and a story card from a profile screenshot.')}</small></span><span aria-hidden="true">›</span></button>`; }
   /* your real feed always sits under everything new, like on instagram */
   const _ids = simpleIds; simpleIds = function(){ const ids = _ids(), imp = ids.filter(id => simplePhoto(id)?.imported); if (!imp.length) return ids;
     const out = [...ids.filter(id => !imp.includes(id)), ...imp]; state.simpleOrder = out; return out; };
