@@ -31,7 +31,7 @@
     user = null; sentTo = '';
     try { Object.keys(localStorage).forEach(k => { if (/^pintertag|^sb-/.test(k)) localStorage.removeItem(k); }); } catch(_) {}
     try { if (Object.keys(keep).length) localStorage.setItem(LS, JSON.stringify(keep)); } catch(_) {}
-    try { await new Promise(res => { const r = indexedDB.deleteDatabase('pintertag-photos'); r.onsuccess = r.onerror = r.onblocked = () => res(); setTimeout(res, 3000); }); } catch(_) {}
+    try { await PTStore.clear(); } catch(_) {}
     try { sessionStorage.setItem('pt-signed-out', '1'); } catch(_) {}
     location.replace(location.pathname); }
   function snapshot(){ let o = {}; try { o = JSON.parse(localStorage.getItem(LS) || '{}'); } catch(_) {}
@@ -61,7 +61,7 @@
       return await new Promise(res => c.toBlob(x => res(x || b), 'image/jpeg', .9)); } catch(_) { return b; } }
 
   /* ---------- push: files first, then the plan ---------- */
-  async function push(force){ if (!user) return; if (!force && !linked()) return; if (busy){ again = true; return; } busy = true; status = 'saving'; paint(); let step = 'photos';
+  async function push(force){ if (!user || restoring) return; if (!force && !linked()) return; if (busy){ again = true; return; } busy = true; status = 'saving'; paint(); let step = 'photos';
     try { const uid = user.id, d = snapshot(), m = meta(), up = new Set(m.uid === uid ? (m.up || []) : []);
       for (const k of refs(d)){ if (up.has(k)) continue; const v = await PTStore.get(k); if (!v) continue;
         const { error } = await sb.storage.from('photos').upload(pathOf(uid, k), await toBlob(v), { upsert: true, contentType: 'image/jpeg' });
@@ -78,19 +78,31 @@
   function schedule(ms = 4000){ if (!user) return; clearTimeout(timer); timer = setTimeout(push, ms); }
 
   /* ---------- pull: bring the account's plan and photos onto this device ---------- */
-  async function restore(row){ const uid = user.id, d = row.data || {}; status = 'loading'; paint();
-    const up = new Set();
-    for (const k of refs(d)){ up.add(k); if (await PTStore.get(k)) continue;
-      const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, await toData(b)); }
-    for (const id of photoIds(d)){ const k = id + ':orig'; up.add(k); if (window.PTHQ && await PTHQ.get(id)) continue;
-      const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, b); }
-    try { const prev = localStorage.getItem(LS); if (prev && countOf(JSON.parse(prev)) > 0) localStorage.setItem(LS + '-before-restore', prev); } catch(_) {}
-    const keep = {}; ['lang', 'theme', 'guest', 'account', 'remembered'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
-    Object.keys(state).forEach(k => { if (!['lang', 'theme', 'view'].includes(k)) delete state[k]; });
-    Object.assign(state, { photos: [], plans: [], result: [], before: [], recipes: [] }, d, keep);
-    try { await PTStore.hydrate(state); } catch(_) {}
-    clearTimeout(timer); try { save(); } catch(_) {}
-    setMeta({ uid, up: [...up], at: row.updated_at, dirty: false }); status = 'ok'; paint(); try { render(); } catch(_) {} }
+  /* restore: the account's photos come back first (six at a time, with a progress screen the person can't tap through),
+     the plan is swapped in only once its photos are on the device, and the full-size originals follow quietly afterwards */
+  let restoring = false;
+  const pool = async (list, n, fn) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length){ const x = list[i++]; try { await fn(x); } catch(_) {} } })); };
+  function veil(done, all){ let v = document.getElementById('pt-restore');
+    if (done === null){ if (v) v.remove(); return; }
+    if (!v){ v = document.createElement('div'); v.id = 'pt-restore'; v.setAttribute('role', 'status'); v.setAttribute('aria-live', 'polite'); document.body.appendChild(v); }
+    v.innerHTML = `<div class="pt-r-in"><div class="pt-w-brand">pintertag</div><p>${tr('Hesabın geri yükleniyor', 'Bringing your account back')}</p>
+      <div class="pt-r-bar"><i style="width:${all ? Math.round(done / all * 100) : 4}%"></i></div><small>${all ? `${done} / ${all} ${tr('fotoğraf', 'photos')}` : tr('Hazırlanıyor…', 'Getting ready…')}</small>
+      <small class="pt-r-note">${tr('Sayfayı kapatma. Biter bitmez her şey eskisi gibi görünür.', 'Keep this page open. Everything looks as before as soon as it’s done.')}</small></div>`; }
+  async function restore(row){ const uid = user.id, d = row.data || {}; status = 'loading'; restoring = true; paint(); veil(0, 0);
+    try { const up = new Set(), keys = [...refs(d)]; let done = 0; veil(0, keys.length);
+      await pool(keys, 6, async k => { up.add(k); if (!(await PTStore.get(k))){ const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, await toData(b)); } veil(++done, keys.length); });
+      try { const prev = localStorage.getItem(LS); if (prev && countOf(JSON.parse(prev)) > 0) localStorage.setItem(LS + '-before-restore', prev); } catch(_) {}
+      const keep = {}; ['lang', 'theme', 'guest', 'account', 'remembered'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
+      const next = Object.assign({ photos: [], plans: [], result: [], before: [], recipes: [] }, JSON.parse(JSON.stringify(d)), keep);
+      try { await PTStore.hydrate(next); } catch(_) {}
+      Object.keys(state).forEach(k => { if (!['lang', 'theme', 'view'].includes(k)) delete state[k]; }); Object.assign(state, next);
+      clearTimeout(timer); try { save(); } catch(_) {}
+      photoIds(d).forEach(id => up.add(id + ':orig'));
+      setMeta({ uid, up: [...up], at: row.updated_at, dirty: false }); status = 'ok';
+      /* full-size originals for crops and shares: in the background, never blocking */
+      const ids = [...photoIds(d)]; setTimeout(() => pool(ids, 3, async id => { if (window.PTHQ && await PTHQ.get(id)) return;
+        const { data: b } = await sb.storage.from('photos').download(pathOf(uid, id + ':orig')); if (b) await PTStore.put(id + ':orig', b); }), 1500);
+    } finally { restoring = false; veil(null); paint(); try { render(); } catch(_) {} } }
   async function fetchRow(){ const { data, error } = await sb.from('pt_state').select('data, updated_at, marketing').eq('user_id', user.id).maybeSingle(); if (error) throw error; return data; }
 
   /* first sign in on a device, or a newer copy from another device */
@@ -227,6 +239,7 @@
         sheet(); client().then(() => { paint(); if (user && document.querySelector('#cl-mail-form')) sheet(); }).catch(() => {}); }
       if (a === 'cl-snooze'){ setMeta({ snooze: Date.now() + 3 * 864e5 }); nudge(); }
       if (a === 'cl-back'){ sentTo = ''; sheet(); }
+      if (restoring && /^cl-(sync|out|take)/.test(a)){ say(tr('Hesabın geri yükleniyor, biraz bekle.', 'Your account is still coming back, one moment.')); return; }
       if (a === 'cl-sync'){ const mk = document.getElementById('cl-mk'); if (mk) setMeta({ marketing: mk.checked });
         /* Back up now never overwrites a fuller copy in the account without asking */
         const row = await fetchRow(); if (row && countOf(row.data) > countOf(snapshot()) && row.updated_at !== meta().at){ choose(row); return; }
@@ -275,6 +288,9 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && user && meta().dirty) push(); });
   let raf = 0; new MutationObserver(() => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; card(); }); }).observe(document.body, { childList: true, subtree: true });
 
+  /* every open Pintertag tab follows a sign out or a sign in made in another tab, so no tab keeps an old copy */
+  window.addEventListener('storage', e => { if (e.key !== TOKEN) return; const was = !!e.oldValue, now = !!e.newValue;
+    if (was !== now) setTimeout(() => location.replace(location.pathname), 300); });
   /* returning user (or coming back from the email link): connect quietly */
   if (signedHint()) client().then(() => { if (user) afterSignIn(); paint(); }).catch(() => {});
   /* from the score page: "plan your next 9 posts" opens the free account sheet once */

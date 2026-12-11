@@ -956,3 +956,11 @@ body.dark .cl-oa{border-color:#333}body.dark .cl-oa-apple{background:#fff;color:
 /* status chips: on a phone they swipe, with soft edges so a half chip reads as "more"; on a computer they wrap */
 .photo-editor.pt-compact .pt-wf-chips.pt-row{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%)}
 @media (hover:hover) and (pointer:fine) and (min-width:700px){ .photo-editor.pt-compact .pt-wf-chips.pt-row{flex-wrap:wrap;overflow:visible;margin:0;padding:0;-webkit-mask-image:none;mask-image:none} }
+/* account restore: one calm screen until the photos are back */
+#pt-restore{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:var(--bg,#0e0e0e);color:var(--ink,#f4f4f4);padding:24px}
+#pt-restore .pt-r-in{width:min(360px,100%);display:grid;gap:12px;text-align:center}
+#pt-restore p{margin:6px 0 0;font-size:17px;font-weight:600}
+#pt-restore .pt-r-bar{height:6px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden}
+#pt-restore .pt-r-bar i{display:block;height:100%;background:currentColor;transition:width .25s}
+#pt-restore small{font-size:13px;opacity:.7}
+#pt-restore .pt-r-note{opacity:.5}

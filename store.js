@@ -3,10 +3,20 @@
 (function(root){
   const KEY = 'pintertag-demo-v1', REF = 'idb:';
   let dbp = null; const known = new Set();
-  const db = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open('pintertag-photos', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('img'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
-  const put = (k, v) => db().then(d => new Promise(res => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').put(v, k); tx.oncomplete = () => { known.add(k); res(true); }; tx.onerror = () => res(false); })).catch(() => false);
-  const get = k => db().then(d => new Promise(res => { const q = d.transaction('img').objectStore('img').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); })).catch(() => undefined);
+  /* the device database must never hang the app: an open that does not answer within 4 s gives up (the photo then comes
+     from the cloud copy), and this tab lets go of the database when another tab asks for it, so no tab can block another */
+  const db = () => dbp || (dbp = new Promise((res, rej) => { let done = false; const fail = e => { if (done) return; done = true; dbp = null; rej(e || new Error('idb')); };
+    const t = setTimeout(() => fail(new Error('idb timeout')), 4000);
+    try { const r = indexedDB.open('pintertag-photos', 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('img')) r.result.createObjectStore('img'); };
+      r.onsuccess = () => { const d = r.result; d.onversionchange = () => { try { d.close(); } catch(_) {} dbp = null; }; d.onclose = () => { dbp = null; };
+        if (done){ try { d.close(); } catch(_) {} return; } done = true; clearTimeout(t); res(d); };
+      r.onerror = () => { clearTimeout(t); fail(r.error); }; } catch (e) { clearTimeout(t); fail(e); } }));
+  const within = (p, ms, v) => Promise.race([p, new Promise(res => setTimeout(() => res(v), ms))]);
+  const put = (k, v) => within(db().then(d => new Promise(res => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').put(v, k); tx.oncomplete = () => { known.add(k); res(true); }; tx.onerror = tx.onabort = () => res(false); })).catch(() => false), 8000, false);
+  const get = k => within(db().then(d => new Promise(res => { const q = d.transaction('img').objectStore('img').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); })).catch(() => undefined), 6000, undefined);
+  /* empty the database without deleting it (a delete waits for every open tab and can block the app) */
+  const clear = () => within(db().then(d => new Promise(res => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').clear(); tx.oncomplete = () => { known.clear(); res(true); }; tx.onerror = tx.onabort = () => res(false); })).catch(() => false), 5000, false);
   const FIELDS = ['src', 'cropSource'];
   const slimItem = (p, pending) => { if (!p || typeof p !== 'object') return p; const o = { ...p };
     for (const f of FIELDS){ const v = o[f]; if (typeof v === 'string' && v.startsWith('data:')){ const k = p.id + ':' + f + ':' + v.length + ':' + v.slice(-24);
@@ -36,22 +46,23 @@
       const tr = (a, b) => (typeof T === 'function' ? T(a, b) : b); g.fillText(tr('Fotoğraf yüklenemedi', 'Photo not found'), 300, 390); g.font = '24px system-ui, sans-serif'; g.fillText(tr('Tekrar ekleyebilirsin', 'Add it again'), 300, 430);
       ph = c.toDataURL('image/png'); } catch(_) { ph = ''; } return ph; };
   async function recover(p, f, k){
-    if (f === 'src'){ const hq = await get(p.id + ':orig'); if (hq instanceof Blob){ const d = await fromBlob(hq); if (d && await put(k, d)) return d; } }
+    if (f === 'src'){ const hq = await get(p.id + ':orig'); if (hq instanceof Blob){ const d = await fromBlob(hq); if (d){ await put(k, d); return d; } } }
     const C = root.PTCloud; if (C && C.user){ try { const sb = await C.client(), uid = C.user.id;
       const dl = async x => { const { data } = await sb.storage.from('photos').download(C.path(uid, x)); return data || null; };
-      const b = await dl(k); if (b){ const d = await toData(b); if (d && await put(k, d)) return d; }
-      if (f === 'src'){ const o = await dl(p.id + ':orig'); if (o){ await put(p.id + ':orig', o); const d = await fromBlob(o); if (d && await put(k, d)) return d; } } } catch(_) {} }
+      const b = await dl(k); if (b){ const d = await toData(b); if (d){ await put(k, d); return d; } }
+      if (f === 'src'){ const o = await dl(p.id + ':orig'); if (o){ await put(p.id + ':orig', o); const d = await fromBlob(o); if (d){ await put(k, d); return d; } } } } catch(_) {} }
     return null; }
   async function hydrate(state){
     let n = 0; const fill = async p => { if (!p) return; for (const f of FIELDS){ const v = p[f], k = p.lost && p.lost[f] || (typeof v === 'string' && v.startsWith(REF) ? v.slice(REF.length) : null); if (!k) continue;
       let d = await get(k); if (!d) d = await recover(p, f, k);
       if (d){ p[f] = d; known.add(k); n++; if (p.lost){ delete p.lost[f]; if (!Object.keys(p.lost).length) delete p.lost; } }
       else if (f === 'src'){ p.lost = { ...(p.lost || {}), src: k }; p.src = placeholder(); } } };
-    for (const p of state.photos || []) await fill(p);
-    for (const p of state.storyMedia || []) await fill(p);
+    /* six at a time: a full account comes back in seconds, not minutes */
+    const all = [...(state.photos || []), ...(state.storyMedia || [])]; let i = 0;
+    await Promise.all(Array.from({ length: Math.min(6, all.length) }, async () => { while (i < all.length) await fill(all[i++]); }));
     return n; }
   const isRef = v => typeof v === 'string' && v.startsWith(REF);
-  root.PTStore = { save, hydrate, isRef, get, put };
+  root.PTStore = { save, hydrate, isRef, get, put, clear };
   /* high-quality copy of every upload (long side 2160, jpeg .92). the 800px preview stays for the planner;
      crops and shares are rendered from this copy so nothing posted is degraded. key = <photo id>:orig */
   const HQ = 3240, objUrls = {};
