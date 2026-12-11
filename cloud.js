@@ -38,6 +38,9 @@
     return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0'); };
   const safe = k => { k = String(k); return /^[A-Za-z0-9._-]{1,100}$/.test(k) ? k : 'h-' + hash(k, 1) + hash(k, 2) + (/:orig$/.test(k) ? '-orig' : ''); };
   const pathOf = (uid, k) => uid + '/' + safe(k);
+  const linked = () => { const m = meta(); return !!user && (m.linked === user.id || (m.linked === undefined && m.uid === user.id)); };
+  const link = () => setMeta({ linked: user.id });
+  const countOf = d => photoIds(d || {}).size;
   const hasOwn = d => (d.plans || []).length > 0 || [...photoIds(d)].length > 0;
   const toBlob = v => v instanceof Blob ? Promise.resolve(v) : fetch(v).then(r => r.blob());
   const toData = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
@@ -48,7 +51,7 @@
       return await new Promise(res => c.toBlob(x => res(x || b), 'image/jpeg', .9)); } catch(_) { return b; } }
 
   /* ---------- push: files first, then the plan ---------- */
-  async function push(){ if (!user) return; if (busy){ again = true; return; } busy = true; status = 'saving'; paint(); let step = 'photos';
+  async function push(force){ if (!user) return; if (!force && !linked()) return; if (busy){ again = true; return; } busy = true; status = 'saving'; paint(); let step = 'photos';
     try { const uid = user.id, d = snapshot(), m = meta(), up = new Set(m.uid === uid ? (m.up || []) : []);
       for (const k of refs(d)){ if (up.has(k)) continue; const v = await PTStore.get(k); if (!v) continue;
         const { error } = await sb.storage.from('photos').upload(pathOf(uid, k), await toBlob(v), { upsert: true, contentType: 'image/jpeg' });
@@ -59,7 +62,7 @@
       step = 'plan ' + Math.round(JSON.stringify(d).length / 1024) + 'KB'; const row = { user_id: uid, data: d, updated_at: new Date().toISOString() };
       if (typeof m.marketing === 'boolean') row.marketing = m.marketing;
       const { error } = await sb.from('pt_state').upsert(row); if (error) throw error;
-      setMeta({ uid, up: [...up], at: row.updated_at, dirty: false }); status = 'ok'; lastErr = '';
+      setMeta({ uid, up: [...up], at: row.updated_at, dirty: false, linked: uid }); status = 'ok'; lastErr = '';
     } catch (e) { status = 'error'; lastErr = '[' + (step || 'push') + '] ' + String(e && (e.message || e.error || e.statusCode) || e); try { console.error('pt cloud', e); } catch(_) {} }
     finally { busy = false; paint(); if (again){ again = false; schedule(1500); } } }
   function schedule(ms = 4000){ if (!user) return; clearTimeout(timer); timer = setTimeout(push, ms); }
@@ -71,6 +74,7 @@
       const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, await toData(b)); }
     for (const id of photoIds(d)){ const k = id + ':orig'; up.add(k); if (window.PTHQ && await PTHQ.get(id)) continue;
       const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, b); }
+    try { const prev = localStorage.getItem(LS); if (prev && countOf(JSON.parse(prev)) > 0) localStorage.setItem(LS + '-before-restore', prev); } catch(_) {}
     const keep = {}; ['lang', 'theme'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
     Object.keys(state).forEach(k => { if (!['lang', 'theme', 'view'].includes(k)) delete state[k]; });
     Object.assign(state, { photos: [], plans: [], result: [], before: [], recipes: [] }, d, keep);
@@ -82,20 +86,24 @@
   /* first sign in on a device, or a newer copy from another device */
   let synced = null;
   async function afterSignIn(){ if (!user || synced === user.id) return; synced = user.id; if (!meta().up) window.PTStats && PTStats.track('signup'); try { const row = await fetchRow(), m = meta(), mine = m.uid === user.id;
-      if (!row){ await push(); say(tr('Hesabın hazır. Planın artık yedekleniyor.', 'Account ready. Your plan is backed up now.')); return; }
+      if (!row){ await push(true); link(); say(tr('Hesabın hazır. Planın artık yedekleniyor.', 'Account ready. Your plan is backed up now.')); return; }
       if (typeof m.marketing !== 'boolean' && typeof row.marketing === 'boolean') setMeta({ marketing: row.marketing });
       const local = snapshot(), localHas = hasOwn(local), cloudHas = hasOwn(row.data || {});
-      if (mine && !m.dirty){ if (row.updated_at !== m.at) await restore(row); else schedule(500); return; }
-      if (!localHas || (mine && row.updated_at === m.at)){ await restore(row); if (cloudHas) say(tr('Planın geri geldi.', 'Your plan is back.')); return; }
-      if (!cloudHas){ await push(); return; }
+      const nLocal = countOf(local), nCloud = countOf(row.data);
+      /* the account's copy is newer: take it, unless this device holds clearly more photos (then ask) */
+      if (mine && !m.dirty){ if (row.updated_at === m.at){ link(); schedule(500); return; }
+        if (nLocal > nCloud){ choose(row); return; } await restore(row); link(); return; }
+      if (!localHas || (mine && row.updated_at === m.at)){ await restore(row); link(); if (cloudHas) say(tr('Planın geri geldi.', 'Your plan is back.')); return; }
+      if (!cloudHas){ await push(true); link(); return; }
       choose(row);
     } catch (e) { status = 'error'; lastErr = '[sync] ' + String(e && (e.message || e.error || e.statusCode) || e); try { console.error('pt cloud', e); } catch(_) {} paint(); }
     finally { /* after sign in: bring back any photo this device has lost from the backup */
     try { if ((state.photos || []).some(p => p.lost) && await PTStore.hydrate(state)){ save(); render(); } } catch(_) {} } }
   function choose(row){ const when = new Date(row.updated_at).toLocaleString(state.lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    modal(tr('hangisi kalsın?', 'which one stays?'), `<div class="cl-sheet"><p>${tr('Hem hesabında hem bu cihazda bir plan var.', 'There is a plan in your account and on this device.')}</p>
-      <button class="cl-opt" data-action="cl-take-cloud"><b>${tr('Hesabımdakini getir', 'Bring my account’s plan')}</b><small>${tr('Son kayıt: ', 'Last saved: ') + when}</small></button>
-      <button class="cl-opt" data-action="cl-take-local"><b>${tr('Bu cihazdakini kaydet', 'Keep this device’s plan')}</b><small>${tr('Hesaptaki plan bununla değişir.', 'Replaces the plan in your account.')}</small></button></div>`);
+    const nC = countOf(row.data), nL = countOf(snapshot()), accN = d => ((d && d.accounts) || []).length || 1;
+    modal(tr('hangisi kalsın?', 'which one stays?'), `<div class="cl-sheet"><p>${tr('Hem hesabında hem bu cihazda bir plan var. Fotoğrafı çok olanı seç; diğerinin yerine geçer.', 'There is a plan in your account and on this device. Pick the one with your photos; it replaces the other.')}</p>
+      <button class="cl-opt" data-action="cl-take-cloud"><b>${tr('Hesabımdakini getir', 'Bring my account’s plan')}</b><small>${tr(`${nC} fotoğraf · ${accN(row.data)} hesap · son kayıt `, `${nC} photos · ${accN(row.data)} accounts · last saved `) + when}</small></button>
+      <button class="cl-opt" data-action="cl-take-local"><b>${tr('Bu cihazdakini kaydet', 'Keep this device’s plan')}</b><small>${tr(`${nL} fotoğraf · ${accN(snapshot())} hesap · hesaptaki planın yerine geçer`, `${nL} photos · ${accN(snapshot())} accounts · replaces your account’s plan`)}</small></button></div>`);
     pendingRow = row; }
   let pendingRow = null;
 
@@ -147,10 +155,13 @@
       if (a === 'cl-open'){ sheet(); client().then(() => { paint(); if (user && document.querySelector('#cl-mail-form')) sheet(); }).catch(() => {}); }
       if (a === 'cl-snooze'){ setMeta({ snooze: Date.now() + 3 * 864e5 }); nudge(); }
       if (a === 'cl-back'){ sentTo = ''; sheet(); }
-      if (a === 'cl-sync'){ const mk = document.getElementById('cl-mk'); if (mk) setMeta({ marketing: mk.checked }); await push(); say(status === 'ok' ? tr('Yedeklendi.', 'Backed up.') : tr('Yedeklenemedi.', 'Backup failed.')); }
+      if (a === 'cl-sync'){ const mk = document.getElementById('cl-mk'); if (mk) setMeta({ marketing: mk.checked });
+        /* Back up now never overwrites a fuller copy in the account without asking */
+        const row = await fetchRow(); if (row && countOf(row.data) > countOf(snapshot()) && row.updated_at !== meta().at){ choose(row); return; }
+        await push(true); say(status === 'ok' ? tr('Yedeklendi.', 'Backed up.') : tr('Yedeklenemedi.', 'Backup failed.')); }
       if (a === 'cl-out'){ await push(); await sb.auth.signOut(); user = null; sentTo = ''; closeModal(); paint(); say(tr('Çıkış yapıldı. Planın bu cihazda duruyor.', 'Signed out. Your plan stays on this device.')); }
-      if (a === 'cl-take-cloud' && pendingRow){ closeModal(); await restore(pendingRow); pendingRow = null; say(tr('Hesabındaki plan getirildi.', 'Your account’s plan is here.')); }
-      if (a === 'cl-take-local'){ closeModal(); pendingRow = null; setMeta({ uid: user.id, dirty: true }); await push(); say(tr('Bu cihazdaki plan hesabına kaydedildi.', 'This device’s plan is saved to your account.')); }
+      if (a === 'cl-take-cloud' && pendingRow){ closeModal(); await restore(pendingRow); pendingRow = null; link(); say(tr('Hesabındaki plan getirildi.', 'Your account’s plan is here.')); }
+      if (a === 'cl-take-local'){ closeModal(); pendingRow = null; setMeta({ uid: user.id, dirty: true }); await push(true); link(); say(tr('Bu cihazdaki plan hesabına kaydedildi.', 'This device’s plan is saved to your account.')); }
       if (a === 'cl-del'){ modal(tr('hesabı sil?', 'delete account?'), `<div class="cl-sheet"><p>${tr('Hesabın, buluttaki planın ve fotoğrafların kalıcı olarak silinir. Bu cihazdaki planın kalır. Geri alınamaz.', 'Your account, cloud plan and photos are deleted for good. The plan on this device stays. This can’t be undone.')}</p><div class="actions">${action('cl-del-yes', tr('Kalıcı olarak sil', 'Delete for good'), 'pill m-danger')}${action('cl-open', tr('Vazgeç', 'Cancel'), 'pill')}</div></div>`); }
       if (a === 'cl-del-yes'){ b.disabled = true; await removeAccount(); closeModal(); say(tr('Hesabın silindi.', 'Your account is deleted.')); }
     } catch (err) { say(tr('Bir sorun oldu: ', 'Something went wrong: ') + (err && err.message || err)); paint(); }
