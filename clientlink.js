@@ -59,8 +59,11 @@
       ({ error } = await sb.storage.from('photos').upload(path, new Blob([JSON.stringify(o)], { type }), { upsert: true, contentType: type, cacheControl: '30' }));
       if (!error) break; }
     if (error) throw error;
-    if (!a.client || !a.client.link){ const r = await sb.storage.from('photos').createSignedUrl(path, YEAR); if (r.error) throw r.error;
-      a.client = { link: VIEW + '#d=' + encodeURIComponent(r.data.signedUrl), since: o.at }; }
+    /* the link reads as pintertag.com/v/#<name>/<key>; links made in the older long form are renewed once */
+    if (!a.client || !a.client.link || /#d=/.test(a.client.link)){ const r = await sb.storage.from('photos').createSignedUrl(path, YEAR); if (r.error) throw r.error;
+      const tok = (String(r.data.signedUrl).match(/[?&]token=([^&]+)/) || [])[1]; if (!tok) throw new Error('link');
+      const nm = String((S() && S().label(a)) || 'plan').toLowerCase().replace(/[^a-z0-9._]+/g, '').slice(0, 30) || 'plan';
+      a.client = { link: VIEW + '#' + nm + '/' + decodeURIComponent(tok), since: (a.client && a.client.since) || o.at }; }
     a.client.sig = sig; a.client.at = o.at;
     try { save(); } catch(_) {}
     if (!quiet) render();
@@ -74,7 +77,9 @@
   let t = null;
   function soon(){ clearTimeout(t); t = setTimeout(async () => { const cl = C(); if (!cl || !cl.user || !S()) return;
     for (const a of (state.accounts || [])){ if (!a || !a.client || !a.client.link) continue;
-      try { if (sigOf(summary(a.id)) !== a.client.sig) await publish(a.id, true); } catch(_) {} } }, 8000); }
+      try { if (sigOf(summary(a.id)) !== a.client.sig || /#d=/.test(a.client.link)) await publish(a.id, true); } catch(_) {} } }, 8000); }
+  /* on opening, bring every open link up to date once the account is signed in */
+  [6000, 15000, 40000].forEach(ms => setTimeout(soon, ms));
   if (window.PTStore && !PTStore.__client){ const s0 = PTStore.save; PTStore.save = function(){ const r = s0.apply(this, arguments); soon(); return r; }; PTStore.__client = true; }
 
   /* ---------- the sheet ---------- */
