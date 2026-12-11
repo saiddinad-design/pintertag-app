@@ -7,6 +7,8 @@
     ['shoot',   'Çekilecek', 'To shoot',  '#B98A4E'],
     ['edit',    'Kurguda',   'Editing',   '#5E7482'],
     ['review',  'Onayda',    'In review', '#6F5C6E'],
+    ['fix',     'Düzeltme',  'Changes',   '#A4553F'],
+    ['approved','Onaylandı', 'Approved',  '#2F6B66'],
     ['planned', 'Planlandı', 'Planned',   '#3F4B5D'],
     ['posted',  'Yayında',   'Posted',    '#4E7A55']];
   /* content colours: the 2027 palette (aqua, royal blue, orange, pop pink, meadow green, clay, deep red, anthracite).
@@ -83,6 +85,7 @@
     const cur = statusOf(p), pl = pillarOf(p);
     const plan = planOf(p.id), share = plan && plan.purpose !== 'story' ? `<button type="button" class="pill solid pt-wf-share" data-action="m-share" data-plan="${esc(plan.id)}">${T('Instagram’da paylaş', 'Share on Instagram')}</button>` : '';
     return `<div class="pt-wf" data-id="${esc(p.id)}">${share}
+      ${p.clientNote && (p.status === 'fix' || p.status === 'approved') ? `<div class="pt-wf-note"><b>${p.status === 'fix' ? T('Müşteri düzeltme istedi', 'Client asked for changes') : T('Müşteri onayladı', 'Client approved')}</b>${p.clientNote.text ? `<span>${esc(p.clientNote.text)}</span>` : ''}</div>` : ''}
       <div class="pt-wf-label">${T('Durum', 'Status')}</div>
       <div class="pt-wf-chips pt-row" role="group" aria-label="${T('Durum', 'Status')}">${STATUS.map(s => `<button type="button" class="pt-wf-chip" data-action="pt-wf-status" data-v="${s[0]}" style="${cv(s[3])}" aria-pressed="${s === cur}">${stName(s)}</button>`).join('')}</div>
       <div class="pt-wf-label">${T('Pillar', 'Pillar')} <button type="button" class="text-button pt-wf-editp" data-action="pt-pl-edit">${T('düzenle', 'edit')}</button></div>

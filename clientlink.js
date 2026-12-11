@@ -27,8 +27,8 @@
     return {
       v: 1, lang: state.lang || 'en', name: S().label(a), type: a.type, avatar: (d.igp && d.igp.avatar && d.igp.avatar.length < 90000) ? d.igp.avatar : '',
       user: d.igp && d.igp.user || '', bio: d.igp && d.igp.bio || '',
-      grid: order.map(id => { const p = photo(id), pl = planFor(id); return p ? { id: p.id, cap: pl ? String(pl.caption || '') : null, src: srcOf(p), n: (p.carousel || []).length + 1, date: pl ? pl.date : '', time: pl ? pl.time || '' : '', posted: !!p.posted } : null; }).filter(Boolean),
-      week: plans.map(p => ({ id: p.photos[0], src: srcOf(photo(p.photos[0])), date: p.date, time: p.time || '', kind: p.purpose === 'story' ? 'story' : p.photos.length > 1 ? 'carousel' : 'post', caption: p.caption || '', done: !!p.done }))
+      grid: order.map(id => { const p = photo(id), pl = planFor(id); return p ? { id: p.id, cap: pl ? String(pl.caption || '') : null, src: srcOf(p), st: ['review', 'fix', 'approved', 'posted'].includes(p.status) ? p.status : '', n: (p.carousel || []).length + 1, date: pl ? pl.date : '', time: pl ? pl.time || '' : '', posted: !!p.posted } : null; }).filter(Boolean),
+      week: plans.map(p => ({ id: p.photos[0], st: (photo(p.photos[0]) || {}).status || '', src: srcOf(photo(p.photos[0])), date: p.date, time: p.time || '', kind: p.purpose === 'story' ? 'story' : p.photos.length > 1 ? 'carousel' : 'post', caption: p.caption || '', done: !!p.done }))
     };
   }
   const sigOf = o => { const s = JSON.stringify(o); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
@@ -92,7 +92,16 @@
   let inbox = [], seen = '';
   async function pull(){ const cl = C(); if (!cl || !cl.user || !(state.accounts || []).some(a => a && a.client && a.client.sx)) return;
     try { const sb = await cl.client(); const { data, error } = await sb.from('pt_suggest').select('id,acc,data,created_at').eq('status', 'new').order('created_at', { ascending: true }).limit(30);
-      if (error || !Array.isArray(data)) return; inbox = data.filter(x => accOf(x.acc)); const key = inbox.map(x => x.id).join(',');
+      if (error || !Array.isArray(data)) return;
+      let ok = 0, fix = 0, who = '';
+      for (const x of data){ const dec = x.data && x.data.decisions; if (!dec || !accOf(x.acc)) continue; const d = S().dataOf(x.acc);
+        Object.entries(dec).slice(0, 40).forEach(([pid, v]) => { const ph = (d.photos || []).find(q => q && q.id === pid); if (!ph || !v || (v.d !== 'ok' && v.d !== 'fix')) return;
+          const at = x.created_at; if (ph.clientNote && ph.clientNote.at >= at) return;
+          ph.status = v.d === 'ok' ? 'approved' : 'fix'; ph.clientNote = { d: v.d, text: String(v.note || '').slice(0, 600), at }; v.d === 'ok' ? ok++ : fix++; who = S().label(accOf(x.acc)); });
+        const rest = x.data.order || (x.data.captions && Object.keys(x.data.captions).length) || x.data.note;
+        if (!rest) try { await sb.from('pt_suggest').update({ status: 'done' }).eq('id', x.id); x.__done = true; } catch(_) {} }
+      if (ok || fix){ try { save(); } catch(_) {} render(); toast(T(`${who}: ${ok} post onaylandı${fix ? `, ${fix} düzeltme istendi` : ''}.`, `${who}: ${ok} approved${fix ? `, ${fix} changes requested` : ''}.`)); }
+      inbox = data.filter(x => !x.__done && accOf(x.acc)); const key = inbox.map(x => x.id).join(',');
       banner(); if (key && key !== seen){ seen = key; const a = accOf(inbox[0].acc); toast(T(`${S().label(a)} müşterisinden öneri geldi.`, `A suggestion arrived from ${S().label(a)}'s client.`)); } } catch(_) {} }
   [9000, 25000].forEach(ms => setTimeout(pull, ms)); setInterval(pull, 90000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
