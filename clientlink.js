@@ -18,14 +18,17 @@
   function summary(accId){
     const a = accOf(accId), d = S().dataOf(accId), order = (d.simpleOrder && d.simpleOrder.length ? d.simpleOrder : (d.photos || []).map(p => p.id)).slice(0, 12);
     const photo = id => (d.photos || []).find(p => p && p.id === id);
+    /* the image as the cloud backup names it: a loaded photo carries its full image, the backup keeps it under a short key */
+    const srcOf = p => { if (!p) return ''; if (p.lost && p.lost.src) return 'idb:' + p.lost.src; const v = p.src;
+      if (typeof v === 'string' && v.startsWith('data:')) return 'idb:' + p.id + ':src:' + v.length + ':' + v.slice(-24); return v || ''; };
     const today = ymd(new Date()), end = ymd(new Date(Date.now() + 14 * 864e5));
     const plans = (d.plans || []).filter(p => p && p.date && p.date >= today && p.date <= end && p.photos && p.photos[0]).sort((x, y) => (x.date + (x.time || '')).localeCompare(y.date + (y.time || '')));
     const planFor = id => (d.plans || []).find(p => p && p.photos && p.photos[0] === id && p.purpose !== 'story' && p.date && p.date >= today);
     return {
       v: 1, lang: state.lang || 'en', name: S().label(a), type: a.type, avatar: (d.igp && d.igp.avatar && d.igp.avatar.length < 90000) ? d.igp.avatar : '',
       user: d.igp && d.igp.user || '', bio: d.igp && d.igp.bio || '',
-      grid: order.map(id => { const p = photo(id), pl = planFor(id); return p ? { src: p.src, n: (p.carousel || []).length + 1, date: pl ? pl.date : '', time: pl ? pl.time || '' : '', posted: !!p.posted } : null; }).filter(Boolean),
-      week: plans.map(p => ({ src: (photo(p.photos[0]) || {}).src || '', date: p.date, time: p.time || '', kind: p.purpose === 'story' ? 'story' : p.photos.length > 1 ? 'carousel' : 'post', caption: p.caption || '', done: !!p.done }))
+      grid: order.map(id => { const p = photo(id), pl = planFor(id); return p ? { src: srcOf(p), n: (p.carousel || []).length + 1, date: pl ? pl.date : '', time: pl ? pl.time || '' : '', posted: !!p.posted } : null; }).filter(Boolean),
+      week: plans.map(p => ({ src: srcOf(photo(p.photos[0])), date: p.date, time: p.time || '', kind: p.purpose === 'story' ? 'story' : p.photos.length > 1 ? 'carousel' : 'post', caption: p.caption || '', done: !!p.done }))
     };
   }
   const sigOf = o => { const s = JSON.stringify(o); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };

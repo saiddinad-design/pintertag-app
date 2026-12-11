@@ -37,8 +37,8 @@
       ph = c.toDataURL('image/png'); } catch(_) { ph = ''; } return ph; };
   async function recover(p, f, k){
     if (f === 'src'){ const hq = await get(p.id + ':orig'); if (hq instanceof Blob){ const d = await fromBlob(hq); if (d && await put(k, d)) return d; } }
-    const C = root.PTCloud; if (C && C.user){ try { const sb = await C.client(), uid = C.user.id, safe = x => String(x).replace(/[^A-Za-z0-9._-]/g, c => '~' + c.charCodeAt(0).toString(16));
-      const dl = async x => { const { data } = await sb.storage.from('photos').download(uid + '/' + safe(x)); return data || null; };
+    const C = root.PTCloud; if (C && C.user){ try { const sb = await C.client(), uid = C.user.id;
+      const dl = async x => { const { data } = await sb.storage.from('photos').download(C.path(uid, x)); return data || null; };
       const b = await dl(k); if (b){ const d = await toData(b); if (d && await put(k, d)) return d; }
       if (f === 'src'){ const o = await dl(p.id + ':orig'); if (o){ await put(p.id + ':orig', o); const d = await fromBlob(o); if (d && await put(k, d)) return d; } } } catch(_) {} }
     return null; }
