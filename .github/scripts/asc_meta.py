@@ -21,5 +21,7 @@ show('review',api('GET',f"/v1/appStoreVersions/{ver['id']}/appStoreReviewDetail"
 show('build',api('GET',f"/v1/appStoreVersions/{ver['id']}/build"))
 show('price',api('GET',f'/v1/apps/{APP}/appPriceSchedule?include=manualPrices'))
 show('avail',api('GET',f'/v1/apps/{APP}/appAvailabilityV2'))
+if MODE=='release':
+    exec(open('.github/scripts/asc_release.py').read()); sys.exit(0)
 if MODE=='apply':
     exec(open('.github/scripts/asc_apply.py').read())
