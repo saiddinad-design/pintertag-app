@@ -903,3 +903,10 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
   .simple-app>.simple-feed+*{margin-top:10px}
   .simple-app>.cl-nudge~.simple-feed{width:min(100%,calc((100dvh - 340px) * .75))}
 }
+/* client suggestions */
+.pt-cl-inbox{position:fixed;z-index:60;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:99px;border:0;background:var(--ink,#111);color:var(--bg,#fff);font:600 14px/1.2 inherit;box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer}
+.pt-cl-review blockquote{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--soft,#f2f2f2);font-size:14px;white-space:pre-line}
+.pt-cl-cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px}.pt-cl-cmp b{display:block;font-size:12px;margin-bottom:6px}
+.pt-cl-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.pt-cl-mini span,.pt-cl-cap>span{aspect-ratio:4/5;background:var(--soft,#eee);overflow:hidden;display:block}
+.pt-cl-mini img,.pt-cl-cap img{width:100%;height:100%;object-fit:cover;display:block}
+.pt-cl-cap{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:start;margin:0 0 10px}.pt-cl-cap small{color:var(--muted);font-size:11px}.pt-cl-cap p{margin:2px 0 0;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
