@@ -910,3 +910,6 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pt-cl-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.pt-cl-mini span,.pt-cl-cap>span{aspect-ratio:4/5;background:var(--soft,#eee);overflow:hidden;display:block}
 .pt-cl-mini img,.pt-cl-cap img{width:100%;height:100%;object-fit:cover;display:block}
 .pt-cl-cap{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:start;margin:0 0 10px}.pt-cl-cap small{color:var(--muted);font-size:11px}.pt-cl-cap p{margin:2px 0 0;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
+/* desk: empty slots keep white labels on their dark photo, in the light theme too */
+.pd .pt-slot,.pd .pt-slot strong,.pd .pt-slot small,.pd .pt-slot b,.pd .pt-slot i{color:#fff!important}
+.pd .pt-slot strong,.pd .pt-slot small{text-shadow:0 1px 6px rgba(0,0,0,.45)}
