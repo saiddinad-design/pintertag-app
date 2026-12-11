@@ -913,3 +913,20 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 /* desk: empty slots keep white labels on their dark photo, in the light theme too */
 .pd .pt-slot,.pd .pt-slot strong,.pd .pt-slot small,.pd .pt-slot b,.pd .pt-slot i{color:#fff!important}
 .pd .pt-slot strong,.pd .pt-slot small{text-shadow:0 1px 6px rgba(0,0,0,.45)}
+/* sign-in: one-tap providers and the first-visit welcome */
+.cl-oauth{display:grid;gap:10px}
+.cl-oa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:999px;border:1px solid var(--line,#e2e2e2);background:#fff;color:#111;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.cl-oa-apple{background:#000;color:#fff;border-color:#000}
+body.dark .cl-oa{border-color:#333}body.dark .cl-oa-apple{background:#fff;color:#000;border-color:#fff}
+.cl-oa:disabled{opacity:.5}
+.cl-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.cl-or::before,.cl-or::after{content:"";flex:1;height:1px;background:var(--line,#e2e2e2)}
+.pt-welcome{position:fixed;inset:0;z-index:80;background:var(--bg,#fff);color:var(--ink,#111);display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));overflow:auto}
+.pt-w-in{width:min(380px,100%);display:grid;gap:14px;text-align:center}
+.pt-w-brand{font-weight:800;font-size:22px;letter-spacing:-.8px;margin-bottom:18px}
+.pt-welcome h1{margin:0;font-size:30px;line-height:1.08;letter-spacing:-1.2px}
+.pt-welcome p{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.45}
+.pt-w-act{display:grid;gap:10px}.pt-w-act .pill{min-height:50px}
+.pt-welcome small{color:var(--muted);font-size:11.5px;line-height:1.45;margin-top:6px}.pt-welcome small .cl-link{font-size:inherit}
+.cl-oa-mail{background:var(--soft,#f2f2f2);border-color:transparent}body.dark .cl-oa-mail{background:#222;color:#fff;border-color:#222}
+.pt-w-skip{background:none;border:0;color:var(--ink,#111);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:12px;cursor:pointer;margin-top:4px}
+.pt-w-logo{width:44px;height:auto;margin:0 auto 6px;display:block}body.dark .pt-w-logo{filter:invert(1)}.pt-w-logo+.pt-w-brand{margin-bottom:22px}
