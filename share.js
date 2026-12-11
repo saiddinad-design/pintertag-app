@@ -43,7 +43,7 @@
       <div class="ig-actions"><button type="button" class="pill solid wide" data-action="ig-go" data-plan="${esc(p.id)}">${canShare ? T('Kopyala ve Instagram’a gönder', 'Copy and send to Instagram') : T('Kopyala, indir ve Instagram’ı aç', 'Copy, download and open Instagram')}</button>
         ${cap ? `<button type="button" class="pill wide" data-action="ig-copy" data-plan="${esc(p.id)}">${T('Sadece açıklamayı kopyala', 'Copy the caption only')}</button>` : ''}
         <button type="button" class="text-button" data-action="m-done" data-plan="${esc(p.id)}">${p.done ? T('İşareti kaldır', 'Unmark') : T('Paylaştım ✓', 'I posted it ✓')}</button></div></div>`);
-    sharePlan.files = () => files; }
+    sharePlan.files = () => files; if (window.PTIG) PTIG.decorate(p, ready); }
   function copyCap(p){ const t = String(p.caption || ''); if (!t) return Promise.resolve(false);
     try { return navigator.clipboard.writeText(t).then(() => true, () => legacyCopy(t)); } catch(_) { return Promise.resolve(legacyCopy(t)); } }
   function legacyCopy(t){ try { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch(_) { return false; } }
