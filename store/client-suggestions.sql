@@ -51,3 +51,9 @@ begin
 end $$;
 revoke all on function public.pt_suggest_add(text, jsonb) from public;
 grant execute on function public.pt_suggest_add(text, jsonb) to anon, authenticated;
+
+-- table rights for signed-in owners (this project does not grant them by default); clients get none
+grant select, insert, update, delete on public.pt_links to authenticated;
+grant select, update, delete on public.pt_suggest to authenticated;
+revoke all on public.pt_links from anon;
+revoke all on public.pt_suggest from anon;
