@@ -864,3 +864,12 @@ body.pt-wide .pd .simple-feed{width:100%;margin:0;gap:3px}
 .pd-set-r .native-settings-header button{visibility:hidden}
 .pd-set-r .native-settings-content{max-width:620px;padding:24px 40px}
 .pd-set-l .native-setting-row[aria-current=page]{background:var(--soft);border-radius:12px;border-bottom-color:transparent;padding-left:10px;padding-right:10px;margin:0 -10px;width:calc(100% + 20px)}
+
+/* Share on Instagram inside the photo sheet */
+.pt-wf .pt-wf-share{width:100%;margin:0 0 10px}
+/* posting time, in the app */
+.pt-due-banner{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;width:min(520px,calc(100vw - 24px));padding:12px 12px 12px 16px;border-radius:18px;background:var(--ink);color:var(--bg);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.pt-due-banner>div{flex:1;min-width:0}.pt-due-banner b{display:block;font-size:14px}.pt-due-banner small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-due-banner .pill{background:var(--bg);color:var(--ink);border:0;padding:8px 16px;min-height:0}
+.pt-due-x{border:0;background:none;color:inherit;font-size:20px;width:30px;height:30px;cursor:pointer}
+.pt-notify-on{display:block;margin-top:8px}

@@ -32,7 +32,8 @@
     let saved = 0; for (const f of files) if (await saveBlob(f, f.name)) saved++;
     toast(saved ? T(`${saved} fotoğraf kaydedildi${copied ? ', caption panoya kopyalandı' : ''}. Instagram’ı açıp paylaş.`, `${saved} photo${saved>1?'s':''} saved${copied ? ', caption copied' : ''}. Open Instagram to post.`) : T('Bu tarayıcı paylaşım menüsünü açamadı.','This browser could not open the share sheet.')); }
   function markDone(id){ const p = planOf(id); if (!p) return; p.done = !p.done;
-    if (p.done && p.purpose !== 'story') p.photos.forEach(x => { const ph = simplePhoto(x); if (ph){ ph.posted = true; ph.locked = true; } });
+    if (p.done && p.purpose !== 'story') p.photos.forEach(x => { const ph = simplePhoto(x); if (ph){ ph.posted = true; ph.locked = true; ph.status = 'posted'; } });
+    if (!p.done) p.photos.forEach(x => { const ph = simplePhoto(x); if (ph && ph.status === 'posted') ph.status = 'planned'; });
     save(); closeModal(); render(); toast(p.done ? T('Paylaşıldı olarak işaretlendi. Bu kare artık grid’inde yerinde kalır.','Marked as posted. This photo now stays in place in your grid.') : T('İşaret kaldırıldı.','Unmarked.')); }
 
   const box = p => `<div class="m-share"><p class="m-share-h">${p.done ? '✓ ' + T('Instagram’da paylaşıldı','Posted on Instagram') : T('Paylaşım anı','Posting moment')}</p>
