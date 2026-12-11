@@ -932,3 +932,21 @@ body.dark .cl-oa{border-color:#333}body.dark .cl-oa-apple{background:#fff;color:
 .pt-w-logo{width:44px;height:auto;margin:0 auto 6px;display:block}body.dark .pt-w-logo{filter:invert(1)}.pt-w-logo+.pt-w-brand{margin-bottom:22px}
 .cl-gsi{display:flex;justify-content:center;min-height:44px;width:100%}.cl-gsi iframe{margin:0 auto!important}
 .pt-wf-note{display:grid;gap:3px;padding:10px 12px;border-radius:12px;background:var(--soft,#f2f2f2);font-size:13px;margin-bottom:10px}.pt-wf-note span{white-space:pre-line;color:var(--muted)}
+/* auth: log in / sign up, one column the width of Google's button */
+#cl-mail-form.cl-auth{width:100%;max-width:400px;margin:0 auto}
+.cl-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.cl-tabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 0 12px;font:inherit;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer}
+.cl-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.cl-auth .cl-lead{text-align:center;color:var(--muted);font-size:14px}
+.cl-auth .cl-note{text-align:center}
+.cl-gsi{color-scheme:light;background:transparent}
+.cl-gsi iframe{color-scheme:light}
+.pt-w-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:4px 0}.pt-w-or::before,.pt-w-or::after{content:"";flex:1;height:1px;background:var(--line,#e2e2e2)}
+.pt-w-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pt-w-pair .pill{min-height:50px;margin:0}
+.pt-w-in{width:min(400px,100%)}
+/* settings: log in / log out at the end of the list */
+.cl-auth-row{display:block;width:100%;margin:22px 0 8px;padding:14px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:center}
+.cl-auth-row.out{color:#d9534f;border-color:rgba(217,83,79,.35)}
+/* settings on a computer: the right page sits centred in its half */
+.pd-set-r .native-settings-content{margin:0 auto;max-width:560px;padding:32px 24px}
+.pd-set-r .native-settings-content>*{margin-left:auto;margin-right:auto}

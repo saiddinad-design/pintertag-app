@@ -120,7 +120,7 @@
   /* ---------- sign in sheet ---------- */
   let sentTo = '';
   /* ---------- one-tap sign-in: Google / Apple, shown only for providers switched on in the project (web only for now) ---------- */
-  let providers = null;
+  let providers = null, mode = '';
   async function enabled(){ if (providers) return providers; if (window.PT_NATIVE) return (providers = {});
     try { const r = await fetch(URL_ + '/auth/v1/settings', { headers: { apikey: KEYP } }); const j = r.ok ? await r.json() : {}; const x = j.external || {};
       providers = { google: !!x.google, apple: !!x.apple }; } catch(_) { providers = {}; } return providers; }
@@ -144,7 +144,8 @@
         } catch (err) { say(tr('Google ile olmadı, e-postayla dene.', 'Google sign-in didn’t work; try email.')); } } });
       slots.forEach(el => { el.dataset.done = '1'; const w = Math.min(400, Math.max(200, Math.round(el.getBoundingClientRect().width || 320)));
         google.accounts.id.renderButton(el, { type: 'standard', theme: document.body.classList.contains('dark') ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: w, locale: state.lang === 'tr' ? 'tr' : 'en' }); });
-    } catch(_) { slots.forEach(el => el.remove()); } }
+    } catch(_) { slots.forEach(el => { const box = el.closest('.cl-oauth') || el, nx = box.nextElementSibling;
+        if (nx && /\b(cl-or|pt-w-or)\b/.test(nx.className)) nx.remove(); if (box.classList.contains('cl-oauth') && box.children.length <= 1) box.remove(); else el.remove(); }); } }
   new MutationObserver(() => { if (document.querySelector('[data-gsi]:not([data-done])')) mountGsi(); }).observe(document.body, { childList: true, subtree: true });
 
   async function oauth(p){ await client(); setMeta({ consent: Date.now(), welcomed: 1 });
@@ -156,14 +157,15 @@
     const paintW = p => { w.innerHTML = `<div class="pt-w-in"><img class="pt-w-logo" src="assets/logo.png" alt="" width="44" height="50"><div class="pt-w-brand">pintertag</div>
       <h1>${tr('Feed’inin sanat yönetmeni.', 'Your feed’s art director.')}</h1><p>${tr('Sonraki 9 postunu planla, her hesabı tek yerden yönet.', 'Plan your next 9 posts. Run every account from one place.')}</p>
       <div class="pt-w-act">${p && p.apple ? `<button class="cl-oa cl-oa-apple" data-action="cl-w-oauth" data-p="apple">${A_ICON}<span>${tr('Apple ile devam et', 'Continue with Apple')}</span></button>` : ''}${p && p.google ? '<div class="cl-gsi" data-gsi></div>' : ''}
-        <button class="${p && (p.google || p.apple) ? 'cl-oa cl-oa-mail' : 'pill solid wide'}" data-action="cl-w-mail">${tr('E-postayla devam et', 'Continue with email')}</button>
+        ${p && (p.google || p.apple) ? `<div class="pt-w-or"><span>${tr('ya da e-postayla', 'or with email')}</span></div>` : ''}
+        <div class="pt-w-pair"><button class="pill solid wide" data-action="cl-w-up">${tr('Hesap oluştur', 'Sign up')}</button><button class="pill wide" data-action="cl-w-in">${tr('Giriş yap', 'Log in')}</button></div>
         <button class="pt-w-skip" data-action="cl-w-skip">${tr('Hesapsız dene', 'Try without an account')}</button></div>
       <small>${p && (p.google || p.apple) ? tr('Devam edersen planının AB’deki (İrlanda) sunucuda yedeklenmesine rıza vermiş ve ', 'By continuing you agree that your plan is backed up on a server in the EU (Ireland) and accept the ') : tr('Hesap açarsan ', 'If you sign up you accept the ')}<button class="cl-link" data-action="m-legal" data-doc="terms">${tr('Kullanım Koşulları', 'Terms')}</button>${tr('’nı kabul etmiş olursun.', '.')}</small></div>`; };
     paintW(null); document.body.appendChild(w); enabled().then(p => { if (document.body.contains(w)) paintW(p); }); }
   const closeWelcome = () => { setMeta({ welcomed: 1 }); document.querySelectorAll('.pt-welcome').forEach(x => x.remove()); };
   setTimeout(welcome, 400);
 
-  function sheet(){ const m = meta();
+  function sheet(){ const m = meta(); if (!mode) mode = m.last ? 'in' : 'up';
     if (user) return modal(tr('hesabın.', 'your account.'), `<div class="cl-sheet"><div class="cl-who"><span class="cl-av">${esc((user.email || '?')[0].toUpperCase())}</span><div><b>${esc(user.email || '')}</b><small class="cl-state">${stateLine()}</small></div></div>
       <p class="cl-note">${tr('Grid’in, planların ve fotoğrafların hesabında yedekli. Başka telefonda aynı e-postayla girince hepsi gelir. Reels videoları şimdilik sadece bu cihazda.', 'Your grid, plans and photos are backed up to your account. Sign in with the same email on another phone and it all comes back. Reels videos stay on this device for now.')}</p>
       <label class="m-check"><input type="checkbox" id="cl-mk" ${m.marketing ? 'checked' : ''}><span>${tr('Yeni özellik ve ipuçlarını e-postayla almak istiyorum.', 'Email me new features and tips.')}</span></label>
@@ -174,13 +176,16 @@
       <button class="pill solid wide" type="submit">${tr('Giriş yap', 'Sign in')}</button>
       <p class="cl-note">${tr('E-postadaki butona da dokunabilirsin. Gelmediyse spam klasörüne bak.', 'You can also tap the button in the email. Not there? Check spam.')}</p>
       <button type="button" class="cl-link" data-action="cl-back">${tr('Başka e-posta kullan', 'Use another email')}</button></form>`);
-    const last = m.last || '', back = !!(last && m.consent);
-    modal(back ? tr('tekrar hoş geldin.', 'welcome back.') : tr('ücretsiz hesap.', 'free account.'), `<form class="cl-sheet" id="cl-mail-form"><p class="cl-lead">${tr('Planın yedeklensin, her telefonda açılsın.', 'Back up your plan. Open it on any phone.')}</p>${oauthRow(providers)}
-      <div class="cl-field">${last ? `<span class="cl-last">${tr('Son kullanılan', 'Last used')}</span>` : ''}<input class="cl-input" name="email" type="email" autocomplete="email" inputmode="email" placeholder="${tr('e-posta adresin', 'your email')}" value="${esc(last)}" required></div>
-      <label class="m-check"><input type="checkbox" name="consent" required ${back ? 'checked' : ''}><span>${tr('Yedeğimin AB’deki (İrlanda) sunucuda saklanmasına açık rıza veriyorum.', 'I consent to my backup being stored on a server in the EU (Ireland).')}</span></label>
-      ${back ? '' : `<label class="m-check"><input type="checkbox" name="mk"><span>${tr('Yeni özellikleri e-postayla almak istiyorum.', 'Email me new features.')}</span></label>`}
-      <button class="pill solid wide" type="submit">${tr('E-postama kod gönder', 'Email me a code')}</button>
-      <p class="cl-note">${tr('Şifre yok, ücret yok. Devam edersen ', 'No password, no fee. By continuing you accept the ')}<button type="button" class="cl-link" data-action="m-legal" data-doc="terms">${tr('Kullanım Koşulları', 'Terms')}</button>${tr('’nı kabul edersin. Verilerinin nasıl işlendiği: ', '. How we handle your data: ')}<button type="button" class="cl-link" data-action="m-legal" data-doc="privacy">${tr('Gizlilik Politikası', 'Privacy Policy')}</button>.</p></form>`); }
+    const last = m.last || '', signin = mode === 'in';
+    modal(signin ? tr('giriş yap.', 'log in.') : tr('hesap oluştur.', 'sign up.'), `<form class="cl-sheet cl-auth" id="cl-mail-form">
+      <div class="cl-tabs" role="tablist"><button type="button" role="tab" data-action="cl-mode" data-m="in" aria-selected="${signin}">${tr('Giriş yap', 'Log in')}</button><button type="button" role="tab" data-action="cl-mode" data-m="up" aria-selected="${!signin}">${tr('Hesap oluştur', 'Sign up')}</button></div>
+      <p class="cl-lead">${signin ? tr('Planın ve fotoğrafların seni bekliyor.', 'Your plan and photos are waiting.') : tr('Ücretsiz. Planın yedeklenir, her cihazda açılır.', 'Free. Your plan is backed up and opens on any device.')}</p>
+      ${oauthRow(providers)}
+      <input class="cl-input" name="email" type="email" autocomplete="email" inputmode="email" placeholder="${tr('e-posta adresin', 'your email')}" value="${esc(last)}" required>
+      ${signin ? '' : `<label class="m-check"><input type="checkbox" name="consent" required><span>${tr('Yedeğimin AB’deki (İrlanda) sunucuda saklanmasına açık rıza veriyorum.', 'I consent to my backup being stored on a server in the EU (Ireland).')}</span></label>
+      <label class="m-check"><input type="checkbox" name="mk"><span>${tr('Yeni özellikleri e-postayla almak istiyorum.', 'Email me new features.')}</span></label>`}
+      <button class="pill solid wide" type="submit">${signin ? tr('Giriş kodu gönder', 'Send me a login code') : tr('Kod gönder, hesabı aç', 'Send code and sign up')}</button>
+      <p class="cl-note">${tr('Şifre yok: e-postana 6 haneli kod gelir. ', 'No password: we email you a 6-digit code. ')}<button type="button" class="cl-link" data-action="m-legal" data-doc="terms">${tr('Koşullar', 'Terms')}</button> · <button type="button" class="cl-link" data-action="m-legal" data-doc="privacy">${tr('Gizlilik', 'Privacy')}</button></p></form>`); }
   function stateLine(){ const m = meta();
     if (status === 'saving' || status === 'loading') return tr('Yedekleniyor…', 'Backing up…');
     if (status === 'error') return tr('Yedeklenemedi', 'Backup failed') + (lastErr ? ' · ' + String(lastErr).slice(0, 140) : tr('. İnternetini kontrol et.', '. Check your connection.'));
@@ -192,7 +197,11 @@
   function card(){ document.querySelectorAll('.m-acct-card').forEach(b => { b.dataset.action = 'cl-open'; delete b.dataset.page;
     const html = user ? `<span class="m-avatar">${esc((user.email || 'P')[0].toUpperCase())}</span><span><b>${esc(user.email || '')}</b><small>${stateLine()}</small></span><em class="m-badge">${tr('Ücretsiz', 'Free')}</em>`
       : `<span class="m-avatar" aria-hidden="true">+</span><span><b>${tr('Ücretsiz hesap aç', 'Create a free account')}</b><small>${tr('Planın yedeklensin, kaybolmasın', 'Back up your plan so it’s never lost')}</small></span><em class="m-badge">${tr('Ücretsiz', 'Free')}</em>`;
-    if (b.dataset.cl !== html){ b.innerHTML = html; b.dataset.cl = html; } }); nudge(); }
+    if (b.dataset.cl !== html){ b.innerHTML = html; b.dataset.cl = html; }
+    const box = b.closest('.native-settings-content') || b.parentElement; if (!box || box.closest('.pd-set-r')) return;
+    let r = box.querySelector(':scope > .cl-auth-row'); if (!r){ r = document.createElement('button'); r.type = 'button'; r.className = 'cl-auth-row'; box.appendChild(r); }
+    const t = user ? tr('Çıkış yap', 'Log out') : tr('Giriş yap', 'Log in'), act = user ? 'cl-out' : 'cl-open-in';
+    if (r.dataset.action !== act){ r.dataset.action = act; r.textContent = t; r.classList.toggle('out', !!user); } }); nudge(); }
 
   /* home: one quiet line while the plan lives only on this device */
   function nudge(){ const grid = document.querySelector('.simple-app .pt-plan-bar'), old = document.querySelector('.cl-nudge');
@@ -210,7 +219,9 @@
         if (c && !c.checked){ say(tr('Önce yedek onay kutusunu işaretle.', 'Tick the backup consent box first.')); c.focus(); return; }
         b.disabled = true; try { await oauth(b.dataset.p); } catch (err) { b.disabled = false; say(tr('Şu an olmadı, e-postayla dene.', 'That didn’t work right now; try email.')); } return; }
       if (a === 'cl-w-oauth'){ b.disabled = true; try { await oauth(b.dataset.p); } catch (err) { b.disabled = false; say(tr('Şu an olmadı, e-postayla dene.', 'That didn’t work right now; try email.')); } return; }
-      if (a === 'cl-w-mail'){ closeWelcome(); await enabled(); sheet(); return; }
+      if (a === 'cl-w-mail' || a === 'cl-w-in' || a === 'cl-w-up'){ mode = a === 'cl-w-in' ? 'in' : 'up'; closeWelcome(); await enabled(); sheet(); return; }
+      if (a === 'cl-mode'){ mode = b.dataset.m === 'in' ? 'in' : 'up'; const e = document.querySelector('#cl-mail-form [name=email]'); if (e) setMeta({ last: e.value.trim().toLowerCase() }); sheet(); return; }
+      if (a === 'cl-open-in'){ mode = 'in'; await enabled(); sheet(); return; }
       if (a === 'cl-w-skip'){ closeWelcome(); return; }
       if (a === 'cl-open'){ if (!providers) enabled().then(() => { if (!user && document.getElementById('cl-mail-form')) sheet(); });
         sheet(); client().then(() => { paint(); if (user && document.querySelector('#cl-mail-form')) sheet(); }).catch(() => {}); }
@@ -240,8 +251,9 @@
   document.addEventListener('submit', async e => { const f = e.target; if (!f || !/^cl-/.test(f.id)) return; e.preventDefault();
     const btn = f.querySelector('[type=submit]'); if (btn) btn.disabled = true;
     try { await client();
-      if (f.id === 'cl-mail-form'){ const email = f.elements.email.value.trim().toLowerCase(); setMeta({ ...(f.elements.mk ? { marketing: !!f.elements.mk.checked } : {}), consent: Date.now(), last: email });
-        const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+      if (f.id === 'cl-mail-form'){ const email = f.elements.email.value.trim().toLowerCase(), up = mode !== 'in'; setMeta({ ...(f.elements.mk ? { marketing: !!f.elements.mk.checked } : {}), ...(up ? { consent: Date.now() } : {}), last: email });
+        const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: up, emailRedirectTo: location.origin + location.pathname } });
+        if (error && !up && /signup|not allowed|not found|otp_disabled/i.test(error.message || '')){ mode = 'up'; sheet(); say(tr('Bu e-postayla hesap yok. Hesap oluşturabilirsin.', 'No account with this email yet. You can sign up.')); return; }
         if (error) throw error; sentTo = email; sheet(); setTimeout(() => document.querySelector('.cl-code')?.focus(), 60); }
       if (f.id === 'cl-code-form'){ const token = f.elements.code.value.replace(/\D/g, '');
         const { error } = await sb.auth.verifyOtp({ email: sentTo, token, type: 'email' }); if (error) throw error;
