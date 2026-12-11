@@ -95,8 +95,8 @@
       await pool(keys, 6, async k => { up.add(k); if (!(await PTStore.get(k))){ const { data: b } = await sb.storage.from('photos').download(pathOf(uid, k)); if (b) await PTStore.put(k, await toData(b)); } veil(++done, keys.length); });
       try { const prev = localStorage.getItem(LS); if (prev && countOf(JSON.parse(prev)) > 0) localStorage.setItem(LS + '-before-restore', prev); } catch(_) {}
       const keep = {}; ['lang', 'langSet', 'theme', 'guest', 'account', 'remembered'].forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
-      /* the language the person chose travels with the account */
-      if (d.langSet && d.lang){ keep.lang = d.lang; keep.langSet = true; }
+      /* the language stays the one this device opened with; the account's copy never switches it */
+      try { const pl = localStorage.getItem('pt-lang'); if (pl === 'tr' || pl === 'en'){ keep.lang = pl; keep.langSet = true; } } catch(_) {}
       const next = Object.assign({ photos: [], plans: [], result: [], before: [], recipes: [] }, JSON.parse(JSON.stringify(d)), keep);
       try { await PTStore.hydrate(next); } catch(_) {}
       Object.keys(state).forEach(k => { if (!['lang', 'theme', 'view'].includes(k)) delete state[k]; }); Object.assign(state, next);

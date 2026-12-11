@@ -9,12 +9,13 @@ const samples=()=>sampleTypes.map((type,i)=>({id:'sample'+i,src:'assets/photo-'+
 const defaults={lang:'en',view:'landing',theme:'light',mode:'brand',purpose:'grid',style:'balanced',count:9,photos:[],result:[],before:[],plans:[],recipes:[],vote:{favorites:[],cover:null,comment:''},reorder:null};
 let state={...defaults};try{const saved=JSON.parse(localStorage.getItem('pintertag-demo-v1'));if(saved)state={...defaults,...saved,view:'landing',reorder:null}}catch{}
 /* global launch: English first. a saved Turkish setting is kept only if the person chose it themselves (langSet) */
-if(!state.langSet)state.lang='en';
+/* one language for the whole site: the site and the app share pt-lang, so the language picked on the first page stays everywhere */
+{let pl=null;try{pl=localStorage.getItem('pt-lang')}catch{}if(pl==='tr'||pl==='en'){state.lang=pl;state.langSet=true}else if(!state.langSet)state.lang='en'}
 // Retire untouched bundled demo photos; preserve every user upload/edit.
 {const removed=new Set(state.photos.filter(p=>/^sample[0-8]$/.test(p.id)&&/^assets\/photo-[0-8]\.webp$/.test(p.src)&&!p.cropSource).map(p=>p.id));
 if(removed.size){state.photos=state.photos.filter(p=>!removed.has(p.id));for(const key of ['simpleOrder','result','before','simpleUndo','hiddenGrid'])if(Array.isArray(state[key]))state[key]=state[key].filter(id=>!removed.has(id));state.plans=state.plans.map(p=>({...p,photos:(p.photos||[]).filter(id=>!removed.has(id))})).filter(p=>p.photos.length);state.photos.forEach(p=>{if(p.carousel)p.carousel=p.carousel.filter(id=>!removed.has(id))});if(state.gridRemoved)state.gridRemoved=state.gridRemoved.filter(r=>!removed.has(r.id));try{localStorage.setItem('pintertag-demo-v1',JSON.stringify(state))}catch{}}
 }
-const save=()=>{if(state.lang!=='en')state.langSet=true;const warn=()=>toast(T('Alan doldu. Son eklenen fotoğraflar bu oturumda kalır.','Storage is full. New photos remain in this session.'));if(window.PTStore)return PTStore.save(state,warn);try{localStorage.setItem('pintertag-demo-v1',JSON.stringify(state))}catch{warn()}};
+const save=()=>{if(state.lang!=='en')state.langSet=true;try{if(state.lang==='tr'||state.lang==='en')localStorage.setItem('pt-lang',state.lang)}catch{}const warn=()=>toast(T('Alan doldu. Son eklenen fotoğraflar bu oturumda kalır.','Storage is full. New photos remain in this session.'));if(window.PTStore)return PTStore.save(state,warn);try{localStorage.setItem('pintertag-demo-v1',JSON.stringify(state))}catch{warn()}};
 let toastTimer;function toast(text){const el=$('#toast');el.textContent=text;
 /* above an open sheet too: an open dialog sits in the top layer, so the message joins it there */
 if(el.showPopover){if(!el.popover)el.popover='manual';try{if(el.matches(':popover-open'))el.hidePopover();el.showPopover()}catch(_){}}
