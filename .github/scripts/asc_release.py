@@ -3,8 +3,8 @@
 VERSION = os.environ.get('VERSION', '').strip()
 if not VERSION: print('ERR no VERSION'); sys.exit(1)
 WHATS = {
-  'tr': "• Birden çok Instagram hesabını tek yerde planla\n• Hesaplar arası güvenli senkron: bir cihaz diğerinin planını silemez\n• Müşteri linki: müşterin grid'i görür, sıra ve açıklama önerir, sen onaylarsın\n• Paylaşım saati bildirimleri ve tek dokunuşla paylaş\n• Daha derli toplu telefon ekranı",
-  'en': "• Plan several Instagram accounts in one place\n• Safer sync across devices: one device can no longer erase another's plan\n• Client link: your client sees the grid and suggests order and captions, you approve\n• Posting-time reminders and one-tap sharing\n• A tidier phone screen",
+  'tr': "• Güvenli çıkış ve giriş: hesabın geri gelirken fotoğrafların eksiksiz yüklenir\n• Tek dil: Türkçe seçersen her şey Türkçe, İngilizce seçersen her şey İngilizce\n• Paylaşıma hazır kontrolü: fotoğraf, açıklama, saat ve müşteri onayı tek bakışta\n• Her hesaba kayıtlı hashtag setleri ve aylık gönderi hedefi\n• Müşteri linki: müşterin gönderileri onaylar ya da düzeltme ister, sırayı sürükleyerek önerir\n• Yenilenen giriş ekranı",
+  'en': "• Safe sign out and sign in: your photos come back in full when you return\n• One language at a time: pick English and everything is English\n• Ready to post check: photo, caption, time and client approval at a glance\n• Saved hashtag sets and a monthly post target for each account\n• Client link: your client approves posts or asks for changes, and suggests the order by dragging\n• A cleaner sign-in screen",
 }
 
 # 1. the build, once Apple has processed it
@@ -20,6 +20,17 @@ for i in range(60):
 if not build: print('ERR build not ready in time'); sys.exit(1)
 if build['attributes'].get('usesNonExemptEncryption') is None:
     api('PATCH', f"/v1/builds/{build['id']}", json={'data': {'type': 'builds', 'id': build['id'], 'attributes': {'usesNonExemptEncryption': False}}})
+
+# 1b. an older version still waiting for review is withdrawn, so this build replaces it (its page becomes editable again)
+for sub0 in (api('GET', f'/v1/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW&include=items&limit=5') or {'data': []})['data']:
+    its = api('GET', f"/v1/reviewSubmissions/{sub0['id']}/items?include=appStoreVersion") or {'data': [], 'included': []}
+    vs = [x['attributes'].get('versionString') for x in its.get('included', []) if x['type'] == 'appStoreVersions']
+    if VERSION in vs: continue
+    print('withdrawing review of', vs, sub0['attributes'].get('state'))
+    api('PATCH', f"/v1/reviewSubmissions/{sub0['id']}", json={'data': {'type': 'reviewSubmissions', 'id': sub0['id'], 'attributes': {'canceled': True}}})
+    for i in range(30):
+        time.sleep(10); st0 = (api('GET', f"/v1/reviewSubmissions/{sub0['id']}") or {}).get('data', {}).get('attributes', {}).get('state'); print(' submission', st0)
+        if st0 in ('CANCELED', 'COMPLETE'): break
 
 # 2. the version page: reuse an editable one, else make it
 vers = api('GET', f'/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=20')['data']
