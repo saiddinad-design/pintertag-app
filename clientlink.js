@@ -48,9 +48,13 @@
     if (cl.busy) await new Promise(r => setTimeout(r, 2500)); await cl.push(); /* the photos must be in the cloud first */
     const raw = summary(accId), sig = sigOf(raw);
     const o = await resolve(sb, uid, JSON.parse(JSON.stringify(raw))); o.at = new Date().toISOString();
-    const path = fileOf(uid, accId), body = new Blob([JSON.stringify(o)], { type: 'application/json' });
-    let { error } = await sb.storage.from('photos').upload(path, body, { upsert: true, contentType: 'application/json', cacheControl: '30' });
-    if (error) ({ error } = await sb.storage.from('photos').upload(path, new Blob([JSON.stringify(o)], { type: 'text/plain' }), { upsert: true, contentType: 'text/plain', cacheControl: '30' }));
+    const path = fileOf(uid, accId);
+    /* the photos folder may accept image files only: try the plain types first, then the image type it surely takes
+       (the client page reads the text either way) */
+    let error = null;
+    for (const type of ['application/json', 'text/plain', 'image/jpeg']){
+      ({ error } = await sb.storage.from('photos').upload(path, new Blob([JSON.stringify(o)], { type }), { upsert: true, contentType: type, cacheControl: '30' }));
+      if (!error) break; }
     if (error) throw error;
     if (!a.client || !a.client.link){ const r = await sb.storage.from('photos').createSignedUrl(path, YEAR); if (r.error) throw r.error;
       a.client = { link: VIEW + '#d=' + encodeURIComponent(r.data.signedUrl), since: o.at }; }
@@ -72,7 +76,7 @@
 
   /* ---------- the sheet ---------- */
   async function copy(text){ try { await navigator.clipboard.writeText(text); return true; } catch(_) { return false; } }
-  function sheet(accId, busy){
+  function sheet(accId, busy, err){
     const a = accOf(accId); if (!a) return; const signed = C() && C().user, link = a.client && a.client.link;
     const nm = esc(S().label(a));
     let body;
@@ -87,14 +91,16 @@
         <a class="pill" href="${esc(link)}" target="_blank" rel="noopener">${T('Müşteri gibi bak', 'View as client')}</a></div>
       <p class="small muted">${T('Son güncelleme', 'Last updated')}: ${esc(new Date(a.client.at || a.client.since).toLocaleString(state.lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</p>
       <button class="text-button danger" data-action="pt-cl-close" data-id="${esc(accId)}">${T('Linki kapat', 'Close the link')}</button>`;
-    modal(T('müşteri linki.', 'client link.'), `<div class="pt-cl"><p class="pt-cl-acc">${nm}</p>${body}</div>`);
+    const errBox = err ? `<p class="pt-cl-err" role="alert">${T('Link oluşturulamadı.', 'Could not create the link.')} <small>${esc(err)}</small></p>` : '';
+    modal(T('müşteri linki.', 'client link.'), `<div class="pt-cl"><p class="pt-cl-acc">${nm}</p>${errBox}${body}</div>`);
   }
 
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-action]'); if (!b) return; const a = b.dataset.action, id = b.dataset.id || state.acc;
     if (a === 'pt-cl-open'){ e.stopPropagation(); sheet(id); }
     if (a === 'pt-cl-make'){ sheet(id, true); try { await publish(id); sheet(id); toast(T('Link hazır.', 'Link ready.')); }
-      catch(err){ sheet(id); toast(err && err.message === 'signin' ? T('Önce ücretsiz hesapla giriş yap.', 'Sign in with the free account first.') : T('Link oluşturulamadı. İnternet bağlantını kontrol edip tekrar dene.', 'Could not create the link. Check your connection and try again.')); } }
+      catch(err){ const m = err && err.message === 'signin' ? T('Önce ücretsiz hesapla giriş yap.', 'Sign in with the free account first.') : String(err && (err.message || err.error || err.statusCode) || err || '').slice(0, 160);
+        sheet(id, false, m || T('İnternet bağlantını kontrol edip tekrar dene.', 'Check your connection and try again.')); } }
     if (a === 'pt-cl-copy'){ const l = accOf(id)?.client?.link; if (l) toast(await copy(l) ? T('Link kopyalandı. WhatsApp’a yapıştırıp gönder.', 'Link copied. Paste it into WhatsApp.') : T('Kopyalanamadı; linki seçip kopyala.', 'Could not copy; select the link and copy it.')); }
     if (a === 'pt-cl-share'){ const x = accOf(id); if (x && x.client) try { await navigator.share({ title: S().label(x), text: T(`${S().label(x)} · haftalık plan`, `${S().label(x)} · weekly plan`), url: x.client.link }); } catch(_) {} }
     if (a === 'pt-cl-close'){ try { await close(id); closeModal(); toast(T('Link kapatıldı. Eski link artık açılmaz.', 'Link closed. The old link no longer opens.')); } catch(_) { toast(T('Kapatılamadı, tekrar dene.', 'Could not close it, try again.')); } }
