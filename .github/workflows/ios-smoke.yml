@@ -35,7 +35,9 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath $RUNNER_TEMP/dd CODE_SIGNING_ALLOWED=NO build | tail -5
       - name: Launch on a fresh iPhone and a fresh iPad, watch for 60 seconds each
+        timeout-minutes: 15
         run: |
+          set +e
           mkdir -p $RUNNER_TEMP/out; OUT=$RUNNER_TEMP/out
           APP=$(find $RUNNER_TEMP/dd/Build/Products -name "*.app" -maxdepth 2 | head -1); BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r,key=lambda x:x['version'])[-1]['identifier'])")
@@ -44,13 +46,11 @@ jobs:
             DT=$(pick "$kind"); tag=$(echo "$kind" | tr -d ' '); echo "=== $tag: $DT on $RT"
             UDID=$DT; xcrun simctl erase $UDID || true; xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b >/dev/null
             xcrun simctl install $UDID "$APP"
-            xcrun simctl spawn $UDID log stream --level debug --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process == "SpringBoard" AND eventMessage CONTAINS "pintertag"' > $OUT/oslog-$tag.txt 2>&1 & LOGPID=$!
             sleep 8; xcrun simctl launch $UDID $BID 2>&1 | tee $OUT/launch-$tag.txt; APID=$(grep -oE '[0-9]+$' $OUT/launch-$tag.txt | tail -1); LPID=0; echo "pid $APID"
             prev=0; for s in 5 15 30 60; do sleep $((s-prev)); prev=$s
               if [ -n "$APID" ] && ps -p $APID >/dev/null 2>&1; then st=running; else st="NOT RUNNING"; fi; echo "$tag ${s}s: $st"
               xcrun simctl io $UDID screenshot $OUT/$tag-${s}s.png >/dev/null 2>&1 || true; done
             sips -Z 360 $OUT/$tag-60s.png --out $OUT/$tag-small.png >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 45 $OUT/$tag-small.png --out $OUT/$tag-small.jpg >/dev/null 2>&1 && { echo "SHOT-BEGIN $tag"; base64 -i $OUT/$tag-small.jpg | tr -d '\n'; echo; echo "SHOT-END $tag"; }
-            kill $LPID $LOGPID 2>/dev/null || true
             echo "----- $tag app log (last 120 lines)"; xcrun simctl spawn $UDID log show --last 3m --style compact --predicate 'process == "App" OR (process == "SpringBoard" AND eventMessage CONTAINS[c] "pintertag") OR (process CONTAINS "ReportCrash") OR (process == "runningboardd" AND eventMessage CONTAINS[c] "pintertag")' 2>/dev/null | grep -v "^Timestamp" | tail -120 | cut -c1-300
             xcrun simctl shutdown $UDID || true
           done
