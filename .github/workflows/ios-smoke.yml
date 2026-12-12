@@ -39,10 +39,10 @@ jobs:
           mkdir -p $RUNNER_TEMP/out; OUT=$RUNNER_TEMP/out
           APP=$(find $RUNNER_TEMP/dd/Build/Products -name "*.app" -maxdepth 2 | head -1); BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r,key=lambda x:x['version'])[-1]['identifier'])")
-          pick(){ xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if '$1' in x['name']]; print(d[-1])"; }
+          pick(){ xcrun simctl list devices available -j | python3 -c "import json,sys; d=[x['udid'] for x in json.load(sys.stdin)['devices'].get('$RT',[]) if x['name'].startswith('$1')]; print(d[-1])"; }
           for kind in "iPhone" "iPad Pro"; do
             DT=$(pick "$kind"); tag=$(echo "$kind" | tr -d ' '); echo "=== $tag: $DT on $RT"
-            UDID=$(xcrun simctl create pt-$tag "$DT" "$RT"); xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b >/dev/null
+            UDID=$DT; xcrun simctl erase $UDID || true; xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b >/dev/null
             xcrun simctl install $UDID "$APP"
             xcrun simctl spawn $UDID log stream --level debug --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process == "SpringBoard" AND eventMessage CONTAINS "pintertag"' > $OUT/oslog-$tag.txt 2>&1 & LOGPID=$!
             xcrun simctl launch --console-pty $UDID $BID > $OUT/console-$tag.txt 2>&1 & LPID=$!
