@@ -53,7 +53,7 @@
     put(); if (signedIn()) load().then(() => { if (host.isConnected) put(); }); }
 
   async function upload(p, files){ const sb = await PTCloud.client(), uid = PTCloud.user.id, paths = [];
-    for (let i = 0; i < files.length && i < 10; i++){ const path = `${uid}/ig/${String(p.id).replace(/[^\w-]/g, '')}-${Date.now()}-${i + 1}.jpg`;
+    for (let i = 0; i < files.length && i < 10; i++){ const path = `${uid}/ig/${String(p.id).replace(/[^\w-]/g, '').slice(0, 60)}-${Date.now()}-${i + 1}.jpg`;
       const { error } = await sb.storage.from('photos').upload(path, files[i], { contentType: 'image/jpeg', upsert: true }); if (error) throw error; paths.push(path); }
     return paths; }
 
@@ -85,10 +85,14 @@
       await load(true); toast(tt('Instagram bağlantısı kaldırıldı.', 'Instagram disconnected.')); try { closeModal(); } catch(_) {} } });
 
   /* back from Meta's sign-in */
-  function returned(){ const q = new URLSearchParams(location.search); if (q.get('ig') !== 'ok') return;
-    const acc = q.get('acc'), u = q.get('u'); history.replaceState(null, '', location.pathname + location.hash);
-    if (acc && Array.isArray(state.accounts) && state.accounts.some(a => a.id === acc) && state.acc !== acc && window.PTSpaces) { try { PTSpaces.to(acc); } catch(_) {} }
-    links = null; setTimeout(() => toast(tt(`Instagram bağlandı${u ? ': @' + u : ''}. Artık gönderiyi açıp “Şimdi paylaş” ya da “Saatinde otomatik paylaş”a dokunabilirsin.`, `Instagram connected${u ? ': @' + u : ''}. Open a post and tap “Post now” or “Post automatically on time”.`)), 600); }
+  async function returned(){ const q = new URLSearchParams(location.search), n = q.get('ig'); if (!n) return;
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (!/^[\w-]{32,80}$/.test(n)) return;
+    for (let i = 0; i < 20 && !signedIn(); i++) await new Promise(r => setTimeout(r, 500));
+    try { const r = await api('/finish', { nonce: n });
+      if (r.acc && Array.isArray(state.accounts) && state.accounts.some(a => a.id === r.acc) && state.acc !== r.acc && window.PTSpaces){ try { PTSpaces.to(r.acc); } catch(_) {} }
+      links = null; toast(tt(`Instagram bağlandı${r.username ? ': @' + r.username : ''}. Bir gönderiyi açıp “Şimdi paylaş” ya da “Saatinde otomatik paylaş”a dokunabilirsin.`, `Instagram connected${r.username ? ': @' + r.username : ''}. Open a post and tap “Post now” or “Post automatically on time”.`)); }
+    catch(e){ toast(tt('Instagram bağlanamadı: ', 'Instagram was not connected: ') + String(e.message || e).slice(0, 120)); } }
 
   returned();
   setTimeout(() => { load().then(sweep); }, 2500);

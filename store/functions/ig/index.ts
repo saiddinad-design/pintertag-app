@@ -25,10 +25,11 @@ async function unsign(s: string) { const [p, h] = String(s || "").split("."); if
   try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)))); } catch { return null; } }
 async function userOf(req: Request) { const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""); if (!t) return null;
   const { data } = await db.auth.getUser(t); return data?.user || null; }
-const page = (title: string, text: string, ok = true) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+const hx = (x: string) => String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[c]);
+const page = (title0: string, text0: string, ok = true) => { const title = hx(title0), text = hx(text0); return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <body style="font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;text-align:center;padding:24px;background:#fff;color:#111">
 <div style="max-width:360px"><div style="font-size:40px">${ok ? "✓" : "!"}</div><h1 style="font-size:22px">${title}</h1><p style="color:#666">${text}</p>
-<p><a href="${BACK}" style="display:inline-block;padding:14px 22px;border-radius:99px;background:#111;color:#fff;text-decoration:none">Pintertag’e dön</a></p></div></body>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+<p><a href="${BACK}" style="display:inline-block;padding:14px 22px;border-radius:99px;background:#111;color:#fff;text-decoration:none">Pintertag’e dön</a></p></div></body>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" } }); };
 
 async function form(url: string, body: Record<string, string>) { const r = await fetch(url, { method: "POST", body: new URLSearchParams(body) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.error || j.error_message) throw new Error(j.error_message || j.error?.message || `HTTP ${r.status}`); return j; }
 async function get(url: string) { const r = await fetch(url); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error?.message || `HTTP ${r.status}`); return j; }
@@ -55,6 +56,8 @@ const connOf = async (owner: string, acc: string) => (await db.from("pt_ig").sel
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "GET" && req.method !== "POST") return json({ error: "method" }, 405);
+  if (Number(req.headers.get("content-length") || 0) > 64000) return json({ error: "too large" }, 413);
   const u = new URL(req.url), route = u.pathname.replace(/^.*\/ig/, "") || "/";
   try {
     if (route === "/start") { const user = await userOf(req); if (!user) return json({ error: "sign in first" }, 401);
@@ -78,12 +81,27 @@ Deno.serve(async (req) => {
       const norm = (x: string) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
       const pick = list.find(x => norm(x.username || "") && norm(x.username || "") === norm(st.n)) || list[0];
       const me = { user_id: pick.id, username: pick.username || "" };
-      await db.from("pt_ig").upsert({ owner: st.u, acc: st.a, ig_id: String(me.user_id), username: me.username, token, expires_at: tok.expires_in ? new Date(Date.now() + tok.expires_in * 1000).toISOString() : null, updated_at: new Date().toISOString() });
-      return Response.redirect(`${BACK}?ig=ok&acc=${encodeURIComponent(st.a)}&u=${encodeURIComponent(me.username || "")}`, 302); }
+      /* not saved yet: the signed-in person who started this must finish it in the app (/finish), so a link sent by someone else cannot attach this account to them */
+      const nonce = b64u(crypto.getRandomValues(new Uint8Array(32)));
+      await db.from("pt_ig_pending").delete().lt("created_at", new Date(Date.now() - 15 * 60e3).toISOString());
+      const { error } = await db.from("pt_ig_pending").insert({ nonce, owner: st.u, acc: st.a, ig_id: String(me.user_id), username: me.username, token });
+      if (error) throw error;
+      return Response.redirect(`${BACK}?ig=${encodeURIComponent(nonce)}`, 302); }
+
+    if (route === "/finish") { const user = await userOf(req); if (!user) return json({ error: "sign in first" }, 401);
+      const { nonce } = await req.json(); if (typeof nonce !== "string" || nonce.length < 32 || nonce.length > 80) return json({ error: "link" }, 400);
+      const { data: pend } = await db.from("pt_ig_pending").select("*").eq("nonce", nonce).maybeSingle();
+      if (!pend || Date.now() - new Date(pend.created_at).getTime() > 15 * 60e3) return json({ error: "expired" }, 410);
+      await db.from("pt_ig_pending").delete().eq("nonce", nonce);
+      if (pend.owner !== user.id) return json({ error: "this connection was started by another account" }, 403);
+      const { error } = await db.from("pt_ig").upsert({ owner: user.id, acc: pend.acc, ig_id: pend.ig_id, username: pend.username, token: pend.token, expires_at: null, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      return json({ acc: pend.acc, username: pend.username }); }
 
     if (route === "/publish") { const user = await userOf(req); if (!user) return json({ error: "sign in first" }, 401);
-      const b = await req.json(); const paths: string[] = (b.paths || []).filter((p: string) => typeof p === "string" && p.startsWith(user.id + "/")).slice(0, 10);
+      const b = await req.json(); const paths: string[] = (b.paths || []).filter((p: string) => typeof p === "string" && p.startsWith(user.id + "/ig/") && /^[0-9a-f-]{36}\/ig\/[\w-]{1,120}\.jpg$/.test(p)).slice(0, 10);
       if (!paths.length) return json({ error: "no photos" }, 400);
+      if (typeof b.acc !== "string" || b.acc.length > 64) return json({ error: "acc" }, 400);
       const conn = await connOf(user.id, b.acc); if (!conn) return json({ error: "not connected" }, 409);
       const at = b.at ? new Date(b.at) : null;
       if (at && at.getTime() > Date.now() + 2 * 60e3) {
@@ -93,7 +111,11 @@ Deno.serve(async (req) => {
       const r = await publish(conn, paths, String(b.caption || "").slice(0, 2200));
       return json({ published: r.media, permalink: r.permalink, username: conn.username }); }
 
-    if (route === "/run") { const now = new Date().toISOString(); let done = 0;
+    if (route === "/run") { /* only the scheduler, which sends the private token kept in pt_cfg */
+      const want = (await db.from("pt_cfg").select("v").eq("k", "cron").maybeSingle()).data?.v || "";
+      const got = req.headers.get("x-pt-cron") || "";
+      if (!want || got.length !== want.length || (await hmac(got)) !== (await hmac(want))) return json({ error: "forbidden" }, 403);
+      const now = new Date().toISOString(); let done = 0;
       const { data: due } = await db.from("pt_ig_queue").select("*").eq("status", "scheduled").lte("at", now).order("at").limit(10);
       for (const q of due || []) {
         const { data: claimed } = await db.from("pt_ig_queue").update({ status: "publishing", updated_at: now }).eq("id", q.id).eq("status", "scheduled").select("id");
