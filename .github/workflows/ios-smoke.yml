@@ -1,0 +1,66 @@
+# Launches the iOS app on a simulator, keeps it open for a minute, and saves what happened:
+# screenshots, the app's console, and any crash report. Run it from the Actions tab.
+name: iOS launch check
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or branch to test
+        required: false
+        default: main
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pick Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | grep -iv beta | sort -V | tail -1)" && xcodebuild -version
+      - name: Build web bundle and sync iOS project
+        run: npm ci --no-audit --no-fund && npm run sync
+      - name: Build for simulator (Release, like the store build)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath $RUNNER_TEMP/dd CODE_SIGNING_ALLOWED=NO build | tail -5
+      - name: Boot a fresh iPhone
+        run: |
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r,key=lambda x:x['version'])[-1]['identifier'])")
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if 'iPhone' in x['name'] and 'Pro' in x['name']]; print(d[-1])")
+          echo "runtime $RT device $DT"
+          UDID=$(xcrun simctl create pt "$DT" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID -b
+      - name: Install, launch and watch for 60 seconds
+        run: |
+          mkdir -p $RUNNER_TEMP/out
+          APP=$(find $RUNNER_TEMP/dd/Build/Products -name "*.app" -maxdepth 2 | head -1); echo "app $APP"
+          xcrun simctl install $UDID "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist"); echo "BID=$BID" >> $GITHUB_ENV
+          ( xcrun simctl spawn $UDID log stream --level debug --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR eventMessage CONTAINS "Pintertag"' > $RUNNER_TEMP/out/oslog.txt 2>&1 & )
+          ( timeout 70 xcrun simctl launch --console-pty $UDID $BID > $RUNNER_TEMP/out/console.txt 2>&1 & )
+          for s in 3 8 15 30 60; do sleep $(( s - ${prev:-0} )); prev=$s; xcrun simctl io $UDID screenshot $RUNNER_TEMP/out/shot-${s}s.png || true;
+            if pgrep -f "/$BID" >/dev/null || xcrun simctl spawn $UDID launchctl list | grep -q "$BID"; then echo "${s}s: running"; else echo "${s}s: NOT RUNNING"; fi; done
+      - name: Collect crash reports
+        if: always()
+        run: |
+          cp ~/Library/Logs/DiagnosticReports/*App* $RUNNER_TEMP/out/ 2>/dev/null || true
+          find ~/Library/Logs/DiagnosticReports -newer $RUNNER_TEMP/out/console.txt -type f -exec cp {} $RUNNER_TEMP/out/ \; 2>/dev/null || true
+          ls -la $RUNNER_TEMP/out
+          echo "----- console (last 120 lines)"; tail -120 $RUNNER_TEMP/out/console.txt || true
+          echo "----- crash reports"; for f in $RUNNER_TEMP/out/*.ips; do [ -f "$f" ] && head -c 6000 "$f"; done || true
+          echo "----- os log errors"; grep -iE "crash|exception|fatal|terminat|error|⚡️" $RUNNER_TEMP/out/oslog.txt | tail -80 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-check
+          path: ${{ runner.temp }}/out
