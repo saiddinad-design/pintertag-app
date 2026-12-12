@@ -3,8 +3,8 @@
 VERSION = os.environ.get('VERSION', '').strip()
 if not VERSION: print('ERR no VERSION'); sys.exit(1)
 WHATS = {
-  'tr': "• Güvenli çıkış ve giriş: hesabın geri gelirken fotoğrafların eksiksiz yüklenir\n• Tek dil: Türkçe seçersen her şey Türkçe, İngilizce seçersen her şey İngilizce\n• Paylaşıma hazır kontrolü: fotoğraf, açıklama, saat ve müşteri onayı tek bakışta\n• Her hesaba kayıtlı hashtag setleri ve aylık gönderi hedefi\n• Müşteri linki: müşterin gönderileri onaylar ya da düzeltme ister, sırayı sürükleyerek önerir\n• Yenilenen giriş ekranı",
-  'en': "• Safe sign out and sign in: your photos come back in full when you return\n• One language at a time: pick English and everything is English\n• Ready to post check: photo, caption, time and client approval at a glance\n• Saved hashtag sets and a monthly post target for each account\n• Client link: your client approves posts or asks for changes, and suggests the order by dragging\n• A cleaner sign-in screen",
+  'tr': "• Instagram'da paylaş: tek dokunuşla açıklama kopyalanır, fotoğraflar Instagram'a gider; son onay senin\n• Güvenli çıkış ve giriş: hesabın geri gelirken fotoğrafların eksiksiz yüklenir\n• Tek dil: Türkçe seçersen her şey Türkçe, İngilizce seçersen her şey İngilizce\n• Paylaşıma hazır kontrolü: fotoğraf, açıklama, saat ve müşteri onayı tek bakışta\n• Her hesaba kayıtlı hashtag setleri ve aylık gönderi hedefi\n• Müşteri linki: müşterin gönderileri onaylar ya da düzeltme ister",
+  'en': "• Post to Instagram: one tap copies the caption and sends the photos to Instagram; the final tap is yours\n• Safe sign out and sign in: your photos come back in full when you return\n• One language at a time: pick English and everything is English\n• Ready to post check: photo, caption, time and client approval at a glance\n• Saved hashtag sets and a monthly post target for each account\n• Client link: your client approves posts or asks for changes",
 }
 
 # 1. the build, once Apple has processed it
@@ -60,6 +60,15 @@ if (not rd or not rd.get('data')) and prev:
         a = {k: old['data']['attributes'].get(k) for k in ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail', 'demoAccountName', 'demoAccountPassword', 'demoAccountRequired', 'notes')}
         api('POST', '/v1/appStoreReviewDetails', json={'data': {'type': 'appStoreReviewDetails', 'attributes': a, 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
         print('review detail copied')
+
+# 4b. a note for the reviewer (only when NOTE is set)
+NOTE = os.environ.get('NOTE', '').strip()
+if NOTE:
+    rd = api('GET', f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail")
+    if rd and rd.get('data'):
+        cur = rd['data']['attributes'].get('notes') or ''
+        if NOTE not in cur:
+            api('PATCH', f"/v1/appStoreReviewDetails/{rd['data']['id']}", json={'data': {'type': 'appStoreReviewDetails', 'id': rd['data']['id'], 'attributes': {'notes': ((cur + '\n\n') if cur else '') + NOTE}}}); print('review note added')
 
 # 5. the build on the page
 api('PATCH', f"/v1/appStoreVersions/{v['id']}/relationships/build", json={'data': {'type': 'builds', 'id': build['id']}})

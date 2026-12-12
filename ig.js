@@ -47,7 +47,8 @@
         <button type="button" class="pill ${later ? '' : 'solid '}wide" data-action="ig-now" data-plan="${escq(p.id)}">${tt('Şimdi paylaş', 'Post now')}</button>`}
       <button type="button" class="text-button small" data-action="ig-unlink">${tt('Bağlantıyı kaldır', 'Disconnect')}</button></div>`; }
 
-  function decorate(p, ready){ const host = document.querySelector('#modal .ig-post'); if (!host) return;
+  function decorate(p, ready){ if (window.PT_NATIVE) return;   /* Meta's sign-in returns to the website, not the app */
+    const host = document.querySelector('#modal .ig-post'); if (!host) return;
     host.dataset.plan = p.id; host._ready = ready;
     const put = () => { host.querySelectorAll('.ig-auto').forEach(n => n.remove()); host.insertAdjacentHTML('afterbegin', block(p)); };
     put(); if (signedIn()) load().then(() => { if (host.isConnected) put(); }); }
@@ -94,8 +95,7 @@
       links = null; toast(tt(`Instagram bağlandı${r.username ? ': @' + r.username : ''}. Bir gönderiyi açıp “Şimdi paylaş” ya da “Saatinde otomatik paylaş”a dokunabilirsin.`, `Instagram connected${r.username ? ': @' + r.username : ''}. Open a post and tap “Post now” or “Post automatically on time”.`)); }
     catch(e){ toast(tt('Instagram bağlanamadı: ', 'Instagram was not connected: ') + String(e.message || e).slice(0, 120)); } }
 
-  returned();
-  setTimeout(() => { load().then(sweep); }, 2500);
+  if (!window.PT_NATIVE){ returned(); setTimeout(() => { load().then(sweep); }, 2500); }
   setInterval(() => { if (document.visibilityState === 'visible') sweep(); }, 5 * 60e3);
   window.PTIG = { decorate, load, sweep, linkOf };
 })();
