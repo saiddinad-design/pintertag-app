@@ -75,7 +75,14 @@ api('PATCH', f"/v1/appStoreVersions/{v['id']}/relationships/build", json={'data'
 print('build attached', build['attributes'].get('version'))
 
 # 6. submit for review
-subs = api('GET', f'/v1/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES&limit=5')
+# a submission left with unresolved issues (a rejection) is closed first; the version goes into a fresh one
+for old0 in (api('GET', f'/v1/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS&filter[state]=UNRESOLVED_ISSUES&limit=5') or {'data': []})['data']:
+    print('closing rejected submission', old0['id'])
+    api('PATCH', f"/v1/reviewSubmissions/{old0['id']}", json={'data': {'type': 'reviewSubmissions', 'id': old0['id'], 'attributes': {'canceled': True}}})
+    for i in range(30):
+        time.sleep(10); st0 = (api('GET', f"/v1/reviewSubmissions/{old0['id']}") or {}).get('data', {}).get('attributes', {}).get('state'); print(' submission', st0)
+        if st0 in ('CANCELED', 'COMPLETE', None): break
+subs = api('GET', f'/v1/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW&limit=5')
 sub = subs and subs['data'] and subs['data'][0]
 if not sub:
     sub = api('POST', '/v1/reviewSubmissions', json={'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']
@@ -83,6 +90,10 @@ items = api('GET', f"/v1/reviewSubmissions/{sub['id']}/items") or {'data': []}
 if not items['data']:
     api('POST', '/v1/reviewSubmissionItems', json={'data': {'type': 'reviewSubmissionItems', 'relationships': {
         'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sub['id']}}, 'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
-r = api('PATCH', f"/v1/reviewSubmissions/{sub['id']}", json={'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'submitted': True}}})
+r = None
+for i in range(8):
+    r = api('PATCH', f"/v1/reviewSubmissions/{sub['id']}", json={'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'submitted': True}}})
+    if r: break
+    print('not ready yet, retrying in 60s'); time.sleep(60)
 if not r: print('ERR submit failed'); sys.exit(1)
 print('SUBMITTED', VERSION, r['data']['attributes'].get('state'))
