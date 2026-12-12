@@ -34,32 +34,28 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath $RUNNER_TEMP/dd CODE_SIGNING_ALLOWED=NO build | tail -5
-      - name: Boot a fresh iPhone
+      - name: Launch on a fresh iPhone and a fresh iPad, watch for 60 seconds each
         run: |
+          mkdir -p $RUNNER_TEMP/out; OUT=$RUNNER_TEMP/out
+          APP=$(find $RUNNER_TEMP/dd/Build/Products -name "*.app" -maxdepth 2 | head -1); BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r,key=lambda x:x['version'])[-1]['identifier'])")
-          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if 'iPhone' in x['name'] and 'Pro' in x['name']]; print(d[-1])")
-          echo "runtime $RT device $DT"
-          UDID=$(xcrun simctl create pt "$DT" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV
-          xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID -b
-      - name: Install, launch and watch for 60 seconds
-        run: |
-          mkdir -p $RUNNER_TEMP/out
-          APP=$(find $RUNNER_TEMP/dd/Build/Products -name "*.app" -maxdepth 2 | head -1); echo "app $APP"
-          xcrun simctl install $UDID "$APP"
-          BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist"); echo "BID=$BID" >> $GITHUB_ENV
-          ( xcrun simctl spawn $UDID log stream --level debug --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR eventMessage CONTAINS "Pintertag"' > $RUNNER_TEMP/out/oslog.txt 2>&1 & )
-          ( timeout 70 xcrun simctl launch --console-pty $UDID $BID > $RUNNER_TEMP/out/console.txt 2>&1 & )
-          for s in 3 8 15 30 60; do sleep $(( s - ${prev:-0} )); prev=$s; xcrun simctl io $UDID screenshot $RUNNER_TEMP/out/shot-${s}s.png || true;
-            if pgrep -f "/$BID" >/dev/null || xcrun simctl spawn $UDID launchctl list | grep -q "$BID"; then echo "${s}s: running"; else echo "${s}s: NOT RUNNING"; fi; done
-      - name: Collect crash reports
-        if: always()
-        run: |
-          cp ~/Library/Logs/DiagnosticReports/*App* $RUNNER_TEMP/out/ 2>/dev/null || true
-          find ~/Library/Logs/DiagnosticReports -newer $RUNNER_TEMP/out/console.txt -type f -exec cp {} $RUNNER_TEMP/out/ \; 2>/dev/null || true
-          ls -la $RUNNER_TEMP/out
-          echo "----- console (last 120 lines)"; tail -120 $RUNNER_TEMP/out/console.txt || true
-          echo "----- crash reports"; for f in $RUNNER_TEMP/out/*.ips; do [ -f "$f" ] && head -c 6000 "$f"; done || true
-          echo "----- os log errors"; grep -iE "crash|exception|fatal|terminat|error|⚡️" $RUNNER_TEMP/out/oslog.txt | tail -80 || true
+          pick(){ xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if '$1' in x['name']]; print(d[-1])"; }
+          for kind in "iPhone" "iPad Pro"; do
+            DT=$(pick "$kind"); tag=$(echo "$kind" | tr -d ' '); echo "=== $tag: $DT on $RT"
+            UDID=$(xcrun simctl create pt-$tag "$DT" "$RT"); xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b >/dev/null
+            xcrun simctl install $UDID "$APP"
+            xcrun simctl spawn $UDID log stream --level debug --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process == "SpringBoard" AND eventMessage CONTAINS "pintertag"' > $OUT/oslog-$tag.txt 2>&1 & LOGPID=$!
+            xcrun simctl launch --console-pty $UDID $BID > $OUT/console-$tag.txt 2>&1 & LPID=$!
+            prev=0; for s in 5 15 30 60; do sleep $((s-prev)); prev=$s
+              if xcrun simctl spawn $UDID launchctl list | grep -q "UIKitApplication:$BID"; then st=running; else st="NOT RUNNING"; fi; echo "$tag ${s}s: $st"
+              xcrun simctl io $UDID screenshot $OUT/$tag-${s}s.png >/dev/null 2>&1 || true; done
+            sips -Z 360 $OUT/$tag-60s.png --out $OUT/$tag-small.png >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 45 $OUT/$tag-small.png --out $OUT/$tag-small.jpg >/dev/null 2>&1 && { echo "SHOT-BEGIN $tag"; base64 -i $OUT/$tag-small.jpg | tr -d '\n'; echo; echo "SHOT-END $tag"; }
+            kill $LPID $LOGPID 2>/dev/null || true
+            echo "----- $tag console"; tail -80 $OUT/console-$tag.txt
+            echo "----- $tag log (errors)"; grep -iE "crash|exception|fatal|terminat|jetsam|abort|⚡️|error" $OUT/oslog-$tag.txt | tail -60
+            xcrun simctl shutdown $UDID || true
+          done
+          echo "----- crash reports"; for f in $(find ~/Library/Logs/DiagnosticReports -name "*.ips" -mmin -30 2>/dev/null); do echo "### $f"; head -c 9000 "$f"; echo; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
