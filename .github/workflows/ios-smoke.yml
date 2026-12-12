@@ -8,6 +8,10 @@ on:
         description: Commit or branch to test
         required: false
         default: main
+      autotest:
+        description: Let the app tap through its own screens (1) or only launch it (0)
+        required: false
+        default: '0'
 permissions:
   contents: read
 jobs:
@@ -28,7 +32,9 @@ jobs:
       - name: Pick Xcode
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | grep -iv beta | sort -V | tail -1)" && xcodebuild -version
       - name: Build web bundle and sync iOS project
-        run: npm ci --no-audit --no-fund && npm run sync
+        run: |
+          [ -f ci/autotest.js ] || { mkdir -p ci && git show origin/main:native/ci/autotest.js > ci/autotest.js && git show origin/main:native/scripts/build-www.js > scripts/build-www.js; }
+          npm ci --no-audit --no-fund && PT_AUTOTEST=${{ inputs.autotest }} npm run sync
       - name: Build for simulator (Release, like the store build)
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
@@ -47,9 +53,12 @@ jobs:
             UDID=$DT; xcrun simctl erase $UDID || true; xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b >/dev/null
             xcrun simctl install $UDID "$APP"
             sleep 8; xcrun simctl launch $UDID $BID 2>&1 | tee $OUT/launch-$tag.txt; APID=$(grep -oE '[0-9]+$' $OUT/launch-$tag.txt | tail -1); LPID=0; echo "pid $APID"
-            prev=0; for s in 5 15 30 60; do sleep $((s-prev)); prev=$s
+            prev=0; for s in 5 15 30 45 60 75 90 110; do sleep $((s-prev)); prev=$s
               if [ -n "$APID" ] && ps -p $APID >/dev/null 2>&1; then st=running; else st="NOT RUNNING"; fi; echo "$tag ${s}s: $st"
               xcrun simctl io $UDID screenshot $OUT/$tag-${s}s.png >/dev/null 2>&1 || true; done
+            for s in 15 45 75 110; do sips -Z 420 $OUT/$tag-${s}s.png --out $OUT/$tag-s$s.png >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 45 $OUT/$tag-s$s.png --out $OUT/$tag-s$s.jpg >/dev/null 2>&1 && { echo "SHOT-BEGIN $tag-$s"; base64 -i $OUT/$tag-s$s.jpg | tr -d '\n'; echo; echo "SHOT-END"; }; done
+            xcrun simctl terminate $UDID $BID >/dev/null 2>&1; sleep 2; xcrun simctl launch $UDID $BID 2>&1 | tee $OUT/relaunch-$tag.txt; RP=$(grep -oE '[0-9]+$' $OUT/relaunch-$tag.txt | tail -1); sleep 20
+            if [ -n "$RP" ] && ps -p $RP >/dev/null 2>&1; then echo "$tag relaunch 20s: running"; else echo "$tag relaunch 20s: NOT RUNNING"; fi
             sips -Z 360 $OUT/$tag-60s.png --out $OUT/$tag-small.png >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 45 $OUT/$tag-small.png --out $OUT/$tag-small.jpg >/dev/null 2>&1 && { echo "SHOT-BEGIN $tag"; base64 -i $OUT/$tag-small.jpg | tr -d '\n'; echo; echo "SHOT-END $tag"; }
             echo "----- $tag app log (last 120 lines)"; xcrun simctl spawn $UDID log show --last 3m --style compact --predicate 'process == "App" OR (process == "SpringBoard" AND eventMessage CONTAINS[c] "pintertag") OR (process CONTAINS "ReportCrash") OR (process == "runningboardd" AND eventMessage CONTAINS[c] "pintertag")' 2>/dev/null | grep -v "^Timestamp" | tail -120 | cut -c1-300
             xcrun simctl shutdown $UDID || true

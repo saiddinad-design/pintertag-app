@@ -18,6 +18,7 @@ const plugins = { core: '@capacitor/core/dist/capacitor.js', share: '@capacitor/
 const tags = [];
 for (const [k, p] of Object.entries(plugins)){ fs.copyFileSync(nm(p), path.join(vend, k + '.js')); tags.push(`<script src="vendor/cap/${k}.js"></script>`); if (k === 'synapse') tags.push('<script>window.synapse = window.synapse || window.outsystemsSynapse;</script>'); }
 fs.copyFileSync(path.join(__dirname, '..', 'native', 'native.js'), path.join(OUT, 'native.js')); tags.push('<script src="native.js"></script>');
+if (process.env.PT_AUTOTEST === '1'){ fs.copyFileSync(path.join(__dirname, '..', 'ci', 'autotest.js'), path.join(OUT, 'autotest.js')); tags.push('<script src="autotest.js"></script>'); console.log('AUTOTEST build (CI only)'); }
 let html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
 const swStart = html.indexOf("<script>if('serviceWorker' in navigator");
 if (swStart < 0) throw new Error('service worker snippet not found');
