@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   launch:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     defaults:
       run:
@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Pick Xcode
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | grep -iv beta | sort -V | tail -1)" && xcodebuild -version
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_2[7-9]*.app | grep -iv beta | sort -V | tail -1)" && xcodebuild -version
       - name: Build web bundle and sync iOS project
         run: |
           [ -f ci/autotest.js ] || { mkdir -p ci && git show origin/main:native/ci/autotest.js > ci/autotest.js && git show origin/main:native/scripts/build-www.js > scripts/build-www.js; }
