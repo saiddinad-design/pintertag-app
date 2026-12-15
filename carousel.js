@@ -5,10 +5,11 @@
    it cannot read text or captions, and says so. */
 (function(){
   const MAX = 20, SHOOT = 40;
-  const css = `.cc-hero{display:flex;align-items:baseline;gap:6px;margin:4px 0 2px}.cc-hero b{font-size:56px;letter-spacing:-2.5px;line-height:1}.cc-hero span{font-size:20px;color:var(--muted)}
+  const css = `.cc-hero{display:flex;align-items:baseline;gap:6px;margin:4px 0 2px}.cc-hero b{font-size:56px;letter-spacing:-2.5px;line-height:1;font-variant-numeric:tabular-nums}.cc-hero span{font-size:20px;color:var(--muted)}
+.cc-gauge{height:2px;background:var(--line);margin:12px 0 14px;overflow:hidden}.cc-gauge i{display:block;height:100%;background:var(--ink);transform-origin:left center}
 .cc-verdict{font-size:16px;margin:0 0 18px}.cc-row{border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-top:10px}
 .cc-row summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:15px}.cc-row summary::-webkit-details-marker{display:none}
-.cc-bar{height:5px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:10px}.cc-bar i{display:block;height:100%;background:currentColor;border-radius:9px}
+.cc-bar{height:5px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:10px}.cc-bar i{display:block;height:100%;background:currentColor;border-radius:9px;transition:width .7s cubic-bezier(.22,1,.36,1)}
 .cc-row p{font-size:14px;line-height:1.45;margin:10px 0 0;color:var(--muted)}.cc-row p.cc-fix{color:inherit;border-left:2px solid currentColor;padding-left:10px}
 .cc-strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}.cc-strip figure{margin:0;flex:0 0 64px;position:relative}
 .cc-strip img{width:64px;height:80px;object-fit:cover;border-radius:8px;display:block}.cc-strip figcaption{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:600;border-radius:99px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px}
@@ -120,7 +121,7 @@
     const endFix = r.endSwap ? T(`${S(r.endBest + 1)} ile bitir: daha sakin, daha iyi bir kapanış.`, `End on ${S(r.endBest + 1)}: calmer, a better close.`) : r.end < 7 ? T('Sonuna boşluğu bol bir kare ya da tek cümlelik bir özet kare ekle.', 'Add a closing slide with lots of empty space, or a one-line takeaway.') : '';
     const strip = ids => `<div class="cc-strip">${ids.map(i => `<figure><img src="${slides[i].thumb}" alt=""><figcaption>${i + 1}</figcaption></figure>`).join('')}</div>`;
     const weakest = Math.min(r.hook, r.fam, r.flow, r.end), wk = weakest >= 9 ? '' : ['hook', 'fam', 'flow', 'end'].find(k => r[k] === weakest);
-    modal(T('kaydırmalı gönderi puanı.', 'carousel score.'), `<div class="cc-hero"><b>${r.total.toFixed(1)}</b><span>/10</span></div><p class="cc-verdict">${verdict(r.total, weakest)}</p>
+    modal(T('kaydırmalı gönderi puanı.', 'carousel score.'), `<div class="cc-hero"><b id="cc-total">${r.total.toFixed(1)}</b><span>/10</span></div><div class="cc-gauge" aria-hidden="true"><i id="cc-gauge" style="transform:scaleX(${r.total / 10})"></i></div><p class="cc-verdict">${verdict(r.total, weakest)}</p>
       ${row(T('İlk kare', 'First slide'), r.hook, hookWhy, hookFix, wk === 'hook')}
       ${row(T('Bütünlük', 'One family'), r.fam, famWhy, famFix, wk === 'fam')}
       ${row(T('Akış', 'Flow'), r.flow, flowWhy, flowFix, wk === 'flow')}
@@ -128,7 +129,31 @@
       <p class="cc-h">${T('Şu anki sıran', 'Your order')}</p>${strip(slides.map((_, i) => i))}
       ${r.changed ? `<p class="cc-h">${T('Önerilen sıra', 'Suggested order')}</p>${strip(r.order)}` : `<p class="cc-h">${T('Sıran zaten en iyisi.', 'Your order is already the best one.')}</p>`}
       <p class="cc-note">${state.mode === 'personal' ? T('Kişisel hesap olarak puanlandı: daha çok çeşitliliğe izin verilir.', 'Scored as a personal account: more variety is allowed.') : T('Marka hesabı olarak puanlandı: bütünlük daha sıkı tutulur.', 'Scored as a brand account: one family is held tighter.')} ${T('Işık, renk ve detaydan ölçülür. Yazıları ve açıklamayı okuyamaz; metnin gücünü sen değerlendir.', 'Measured from light, colour and detail. It can’t read your text or caption; judge the words yourself.')}</p>
-      ${action('pt-cc-pick', T('Başka kaydırmalı gönderi puanla', 'Check another carousel'), 'pill solid wide space')}`); }
+      ${action('pt-cc-pick', T('Başka kaydırmalı gönderi puanla', 'Check another carousel'), 'pill solid wide space')}`);
+    reveal(r.total); }
+
+  /* the score arrives like a gauge filling: the number counts up while a hairline under it fills to the same point,
+     then the open part's bar fills. calm ease-out, under a second. reduced motion: the final values are shown at once. */
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => 1 - Math.pow(1 - t, 4);
+  let raf = 0;
+  function fillBar(i, delay){ const w = i.style.width; i.style.transition = 'none'; i.style.width = '0%'; void i.offsetWidth;
+    i.style.transition = ''; i.style.transitionDelay = (delay || 0) + 'ms'; i.style.width = w; }
+  function reveal(total){
+    cancelAnimationFrame(raf); const num = document.getElementById('cc-total'), bar = document.getElementById('cc-gauge');
+    if (!num || !bar || reduce()) return;
+    const D = 900, t0 = performance.now(), frac = total / 10;
+    num.textContent = '0.0'; bar.style.transform = 'scaleX(0)';
+    const step = now => { const t = Math.min(1, (now - t0) / D), e = ease(t);
+      num.textContent = (t < 1 ? total * e : total).toFixed(1); bar.style.transform = `scaleX(${frac * e})`;
+      if (t < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    document.querySelectorAll('#modal-body .cc-row[open]').forEach(d => { d.dataset.ccFilled = '1'; const i = d.querySelector('.cc-bar i'); if (i) fillBar(i, 350); }); }
+  /* opening another part fills its bar the same way */
+  document.addEventListener('toggle', e => { const d = e.target; if (!d.classList || !d.classList.contains('cc-row')) return;
+    if (d.dataset.ccFilled){ delete d.dataset.ccFilled; return; } /* the toggle a row fires when it is drawn already open */
+    if (!d.open || reduce()) return;
+    const i = d.querySelector('.cc-bar i'); if (i) fillBar(i, 0); }, true);
 
   /* ---------- pick the best from a shoot ----------
      not a viral prediction (nobody can promise that from pixels). it ranks every frame on three things we can measure:
